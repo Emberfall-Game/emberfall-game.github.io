@@ -127,6 +127,10 @@ function home(){
     ${journalCards(['journal.ouseburn','journal.tyne','journal.market'].map(id=>get(journal,id)))}
   </section>
   <section class="shell feature-index">${sectionHead('Explore the city',link('encyclopedia','Encyclopedia'))}${cardGrid(['building.hall','building.ironclad','district.japantown'].map(id=>get(entries,id)))}</section>
+  <section class="shell vehicle-banner"><a href="#encyclopedia/vehicle.heritage-coupe">${picture(coupeArt('eight-front'))}</a><div>${eyebrow('Blender study  /  R08')}<h2>Heritage Coupe</h2><p>From the first dashboard to the curve of the rear wings.</p>${link('encyclopedia/vehicle.heritage-coupe','Explore the vehicle study')}</div></section>
+  <section class="shell promo">${picture(heroArt('art.water-stair'))}
+    <div>${eyebrow('World atlas')}<h2>From The Falls to Japantown</h2><p>Find the towers on the waterfront, then follow the crossings and the garden stairs down to the river.</p>
+    <a class="cta" href="#atlas">Open the atlas ${icon('map')}</a></div></section>
 `;
 }
 
