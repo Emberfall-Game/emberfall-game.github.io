@@ -892,3 +892,90 @@ dialog::backdrop{background:#06090bdd;backdrop-filter:blur(5px)}
 .all-places .plan-key{margin:14px 0 0}
 #plan-current{display:none}
 @media(max-width:920px){#plan-current{display:block;background:var(--panel);padding:10px 12px;color:#ffab83}}
+
+.plan-page .map-grid{align-items:start}
+.plan-page .section-head{margin-bottom:8px}
+.plan-page .level-links{margin:0 0 14px;gap:0 26px}
+.plan-page .plan-tabs{gap:7px;margin:0 0 16px}
+.plan-page .plan-tabs a,.plan-page .plan-tabs a:last-child{padding:10px 12px;border:1px solid var(--line);margin:0}
+.plan-page .plan-tabs a:last-child,.mapping-jump,.return-city{color:#ffa273}
+.plan-page .plan-tabs a:last-child{margin-left:auto}
+.plan-page .plan-tabs [aria-current]{border-color:#ff894c}
+.map-mat{display:grid;place-items:center;background:#14191e;min-width:0;grid-template-columns:minmax(0,1fr)}
+.plan-window{max-width:100%;border:none;scrollbar-width:none;overscroll-behavior:contain}
+.plan-window::-webkit-scrollbar{display:none}
+.plan-window:focus-visible{outline:3px solid #ff9356;outline-offset:2px}
+.plan-layer .pin{width:13px;height:13px;background:#15181b;border:2px solid white;padding:0}
+.plan-layer .pin span{position:absolute;white-space:nowrap;background:#0b1117ee;border:1px solid #ffffff47;padding:5px 8px;border-radius:4px;line-height:1.2;color:#fff;font-size:13px;font-weight:600;letter-spacing:-.015em}
+.plan-layer .pin[aria-pressed=true] span,.plan-layer .pin:hover span,.plan-layer .pin:focus-visible span{background:#ff894c;color:#111;border-color:#ff894c}
+.plan-layer .pin:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.plan-reader .cta{margin-bottom:24px;display:flex;justify-content:center}
+.plan-reader label{display:block}
+.plan-reader #plan-detail img{max-height:190px;object-fit:contain;background:#101318}
+#labels,.walk-controls button,.light-options button,.field-story select{border:1px solid var(--line);border-radius:4px;padding:11px 14px;background:#15191d;color:white;font-size:14px}
+#labels[aria-pressed=true],.light-options [aria-pressed=true]{color:#ffab81;border-color:#ff894c}
+.plan-panel .map-notes .note{flex:1 1 auto}
+#plan-current{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}
+#plan-current a{margin:0}
+.mapping-jump{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.gallery-unit button{width:100%}
+.gallery-unit small{display:block}
+.field-story{max-width:1320px}
+.study-nav,.light-options,.light-options>div,.walk-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.study-nav{margin-bottom:24px}
+.field-story figure{margin:0}
+.field-story figure button,.sky-story button,.field-story figure img,.sky-story img{display:block;width:100%;cursor:zoom-in}
+.field-story figcaption,.field-story .note{font-size:14px;color:#b1b6bd;line-height:1.6;margin:12px 0 24px}
+.sky-story,.study-open{position:relative}
+.sky-story>div{position:absolute;inset:0;padding:4%;pointer-events:none;text-align:right;background:linear-gradient(206deg,#030609a8,transparent 57%)}
+.sky-story h1{font-size:clamp(36px,5vw,80px);line-height:1;letter-spacing:-.055em;max-width:11em;margin:12px 0 0 auto;text-wrap:balance}
+.sky-story .eyebrow{justify-content:flex-end}
+.study-open i{position:absolute;bottom:12px;right:12px;background:#0c1014ca;padding:10px}
+.field-story .prose{margin:50px auto;max-width:750px}
+.field-story h2{font-size:clamp(27px,3vw,46px);line-height:1.08;letter-spacing:-.045em;margin:10px 0 16px}
+.study-pair,.light-lab,.walk-stage{padding:clamp(22px,4vw,56px) 0;border-top:1px solid var(--line);margin-top:32px}
+.study-pair>p,.walk-copy p{font-size:18px;line-height:1.6;max-width:66ch;color:#c9cbd0;margin-bottom:24px}
+.study-pair>div,.street-frame{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.street-frame{grid-template-columns:minmax(0,2.3fr) minmax(240px,1fr);align-items:center}
+.walk-copy{padding:0 12px}
+.walk-copy h2{font-size:clamp(26px,2.3vw,39px)}
+.walk-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.walk-strip img{width:100%;display:block}
+.walk-strip button{border:2px solid transparent;opacity:.76}
+.walk-strip button[aria-pressed=true],.walk-strip button:hover{opacity:1;border-color:#ff894c}
+.walk-controls,.light-options{margin:10px 0 24px}
+.walk-controls select{flex:1;min-width:0}
+.walk-controls button{font-size:20px}
+#light-view img{max-height:75vh;object-fit:contain;background:#11151a}
+@media(max-width:800px){
+.street-frame,.study-pair>div{grid-template-columns:minmax(0,1fr);gap:8px}
+.walk-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.walk-copy{padding:0}
+.walk-controls label{position:absolute;clip-path:inset(100%)}
+.sky-story>div{position:static;text-align:left;padding:22px 0;background:none}
+.sky-story h1{margin:8px 0}
+.field-story .light-options>div{gap:5px;justify-content:flex-start}
+.light-options button{font-size:13px;padding:10px 7px}
+.field-story select{max-width:100%}
+.plan-page .level-links{gap:0 14px}
+.plan-page .level-links a{padding:9px 0;font-size:16px}
+.plan-page .plan-tabs a,.plan-page .plan-tabs a:last-child{font-size:13px;padding:9px;margin:0}
+.plan-layer .pin span{font-size:11px;padding:5px}
+.plan-page .map-notes{gap:6px}
+.plan-page .map-notes .note{order:4;flex-basis:100%}
+#labels{font-size:13px;padding:9px}
+.plan-page .scale button{min-width:34px;padding:5px}
+.plan-page .scale{gap:0}
+.plan-page .scale output{font-size:13px;min-width:46px}
+}
+
+.study-pair .map-wipe{display:block;width:min(100%,950px);margin:auto}
+.study-pair .study-picks{display:flex;justify-content:space-between;gap:14px;margin:10px 0}
+.study-picks button{color:#ffa273;text-align:left}
+.plan-page .plan-layer .pin{line-height:1}
+@media(max-width:600px){.plan-page .level-links{display:flex;flex-wrap:wrap;gap:0 16px}.plan-page .level-links a{font-size:15px}.field-story .light-options button{font-size:12px}}
+
+.study-pair .city-wipe{aspect-ratio:4/3}
+.study-pair .earth-wipe{aspect-ratio:4144/2912}
+.plan-page .plan-window .pin:before{width:36px;height:36px}
+.field-story .study-picks button{min-height:44px}

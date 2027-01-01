@@ -54,6 +54,7 @@ const mediaTypes = {concept:'Concept art',render:'Blender render',modelling:'Pla
   screenshot:'Developer Edition screenshot',wireframe:'Wireframe',video:'In-game footage'};
 const {icon, esc, date, number, sentence, eyebrow, link, pair, file, picture, row} = window.EmberfallUI;
 const get = (items,id) => items.find(item=>item.id===id);
+const isStudy=m=>/^(study-|japan-|atlas-)/.test(m.slug);
 const credit = m => `${mediaTypes[m.kind]} · ${esc(m.source)}`;
 const heroArt = id => get(media,id);
 const intro = (label,title,desc='') => `<div class="intro">${eyebrow(label)}<h1>${esc(title)}</h1>${desc?`<p>${esc(desc)}</p>`:''}</div>`;
@@ -124,7 +125,7 @@ function home(){
     </div>
   </section>
   <section class="shell feed">${sectionHead('Development journal',link('journal','View all entries'))}
-    ${journalCards(['journal.ouseburn','journal.tyne','journal.market'].map(id=>get(journal,id)))}
+    ${journalCards(['journal.city-light','journal.station-walk','journal.ouseburn'].map(id=>get(journal,id)))}
   </section>
   <section class="shell feature-index">${sectionHead('Explore the city',link('encyclopedia','Encyclopedia'))}${cardGrid(['building.hall','building.ironclad','district.japantown'].map(id=>get(entries,id)))}</section>
   <section class="shell vehicle-banner"><a href="#encyclopedia/vehicle.heritage-coupe">${picture(coupeArt('eight-front'))}</a><div>${eyebrow('Blender study  /  R08')}<h2>Heritage Coupe</h2><p>From the first dashboard to the curve of the rear wings.</p>${link('encyclopedia/vehicle.heritage-coupe','Explore the vehicle study')}</div></section>
@@ -166,11 +167,97 @@ function roadmap(){
   return `<div class="shell page">${intro('Project progress','Roadmap','A short record of progress and open ideas. No release window has been announced.')}
   <div class="timeline">${stages.map(([when,title,desc])=>`<div><strong>${when}</strong><section><h2>${title}</h2><p>${readText(desc)}</p></section></div>`).join('')}</div>${link('journal','Read the journal')}</div>`;
 }
+const storyImages={"walk": ["art.study-31", "art.study-32", "art.study-33", "art.study-34", "art.study-35", "art.study-36", "art.study-37", "art.study-38", "art.study-39", "art.study-40", "art.study-41", "art.study-42"], "street": "art.study-30", "hall": ["art.japan-01", "art.japan-04"], "hero": "art.study-01", "light": [["art.study-04", "art.study-05", "art.study-06"], ["art.study-02", "art.study-03", "art.study-01"], ["art.study-07", "art.study-08", "art.study-09"]], "context": ["art.study-11", "art.study-12", "art.study-14", "art.study-13"], "pairs": {"city": ["art.atlas-city-centre", "art.study-14"], "manors": ["art.atlas-little-earth", "art.study-43"], "pond": ["art.study-79", "art.study-80"], "ash": ["art.study-81", "art.study-82"], "hal": ["art.study-77", "art.study-78"]}};
+function studyFigure(id,caption=''){
+ const m=heroArt(id);
+ return `<figure><button class="study-open" data-show="${id}" aria-label="Expand ${esc(m.title)}">${picture(m)}<i>${icon('expand')}</i></button><figcaption>${esc(caption||m.title)} · ${esc(m.source)} · ${humanDate(m)} · ${mappingLink}</figcaption></figure>`;
+}
+function twinStudy(title,body,ids,labels){
+ if(ids===storyImages.pairs.city||ids===storyImages.pairs.manors){
+  const [left,right]=ids.map(heroArt);
+  
+  return `<section class="study-pair"><h2>${title}</h2><p>${body}</p>
+   <div class="compare map-wipe ${ids===storyImages.pairs.city?'city-wipe':'earth-wipe'}">${picture(right)}<div class="overlay">${picture(left)}</div>
+   <span>Earlier</span><span>Later</span><i>${icon('expand')}</i>
+   <input type="range" value="50" min="0" max="100" data-compare="history" aria-label="Compare ${title}"></div>
+   <p class="note">Drag to compare the same camera · December 2026 · ${mappingLink}</p>
+   <div class="study-picks">${ids.map((id,i)=>`<button data-show="${id}">${labels[i]} ↗</button>`).join('')}</div></section>`;
+ }
+ return `<section class="study-pair"><h2>${title}</h2><p>${body}</p><div>${ids.map((id,i)=>studyFigure(id,labels[i])).join('')}</div></section>`;
+}
+function streetFrame(index){
+ const m=heroArt(storyImages.walk[index]);
+ return `<div class="street-frame" aria-live="polite">${studyFigure(m.id)}<div class="walk-copy">${eyebrow(String(index+1).padStart(2,'0')+' / 12')}<h2>${esc(m.title)}</h2><p>${[
+ 'From the roof, follow the straight line from the hall to the stripes. At street level the canopy hides much of what comes next.',
+ 'The clock above the doors is a useful landmark. Turn away from it and the street opens towards the junction.',
+ 'The covered edge keeps the station in view as the first shop windows come into sight.',
+ 'Under the canopy the shopfronts divide the walk into short stretches. Look ahead for the first white markings.',
+ 'Above the road the six crossings come into view together. The gallery takes a different line through the blocks.',
+ 'Count the crossings from the west side, then look for the stair near the junction.',
+ 'At pavement height the stripes fill the foreground. The buildings frame a much narrower view along the road.',
+ 'Take the public stair up to the gallery. From the landing you can look back across the markings.',
+ 'The upper buildings frame the junction. Some of the shops face this level, a storey above the street.',
+ 'Turn back towards the station. The elevated walk runs alongside the upper shopfronts.',
+ 'Under the bridge, look west along the sheltered pavement. The supports break the view into short sections again.',
+ 'Back at the roof garden the station comes into focus as a crossing in its own right, above the trains and beside the shops.'
+ ][index]}</p></div></div>`;
+}
+function story(j){
+ const street=j.id===walkStory.slice(8),s=storyImages;
+ galleryList=distinct(street?[...s.walk,s.street,...s.hall]:[s.hero,...s.light.flat(),...s.context,...Object.values(s.pairs).flat()]).map(heroArt);
+ const header=`<div class="study-nav">${link('journal','Development journal')}${link(street?'atlas/station-walk':'atlas/overview',street?'Station Walk map':'City overview')}</div>`;
+ if(street)return `<article class="shell page field-story">${header}${intro('Japantown  /  Street study · 1 January 2027',j.title,j.body[0])}
+ <div class="reader-links">${link('atlas/station-walk','Explore the street map')}${link('gallery/building.japantown-station','Full station gallery')}${link('atlas/rail','The cutting')}</div>
+ <section class="walk-stage"><div id="walk-frame">${streetFrame(0)}</div>
+ <div class="walk-controls"><button id="walk-prev" aria-label="Previous viewpoint">←</button><label for="walk-index">Viewpoint</label><select id="walk-index">${s.walk.map((id,i)=>`<option value="${i}">${i+1} · ${esc(heroArt(id).title)}</option>`).join('')}</select><button id="walk-next" aria-label="Next viewpoint">→</button></div>
+ <div class="walk-strip">${s.walk.map((id,i)=>`<button data-view="${i}" aria-pressed="${!i}" aria-label="View ${i+1}, ${esc(heroArt(id).title)}">${picture(heroArt(id),true)}</button>`).join('')}</div></section>
+ <p class="note">Blender blockout · December 2026. People, vehicles and signs give a sense of scale. The shop names on the model are provisional. Train services, open shops and playable routes remain unconfirmed. The road junction is separate from the development called The Crossing. ${mappingLink}</p>
+ <div class="study-pair"><h2>From the roof to the rails</h2><p>On the plan, trace the south entrance towards the crossroads. The earlier platform view shows how much of the street disappears behind the columns below the hall.</p><div>${studyFigure(s.street)}${studyFigure(s.hall[1])}</div></div>
+ ${link('atlas/station-walk','Back to Station Walk')}${crosslinks(['building.japantown-station','district.japantown','technology.transport','landmark.japantown-crossings'])}${creditLine()}</article>`;
+ return `<article class="shell page field-story">${header}<div class="sky-story"><button data-show="${s.hero}" aria-label="Enlarge the skyline">${picture(heroArt(s.hero),false,true)}</button><div>${eyebrow('World planning / 1 January 2027')}<h1>${esc(j.title)}</h1></div></div>
+ <p class="note">Provisional city planning · December 2026. These Blender studies show the layout under development. The white model and evening lighting were created to study its shape. ${mappingLink}</p>
+ <div class="prose">${j.body.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+ <div class="reader-links">${link('gallery/city.emberfall','Full city gallery')}${link('atlas/overview','Open the Atlas')}${link(walkStory,'Follow Station Walk')}</div>
+ <section class="light-lab"><h2>One camera, three lights</h2><div class="light-options"><label>View <select id="camera"><option value="0">Three districts from above</option><option value="1">From the north-east</option><option value="2">Above the gardens</option></select></label>
+ <div>${['Planning colours','White model','Blue hour'].map((label,i)=>`<button data-light="${i}" aria-pressed="${!i}">${label}</button>`).join('')}</div></div>
+ <div id="light-view" aria-live="polite">${studyFigure(s.light[0][0])}</div></section>
+ <section class="study-pair"><h2>How the map grew</h2><p>The Tyne forms a bend between Newcastle and Gateshead. Each wider view brings more of the northern approaches into the picture.</p><div>${s.context.map((id,i)=>`<div>${studyFigure(id)}${link('atlas/'+['terrain','region','earlier-frame','north'][i],'Explore this map')}</div>`).join('')}</div></section>
+ ${twinStudy('From the waterfront to the campus','The bend in the river gives both views a common starting point. Look north of the bridges for the new blocks beyond the railway.',s.pairs.city,['Earlier city plan','Later planning study · same camera'])}
+ ${twinStudy('Manors fills in','The selected market site sits between road and railway. The later study fills in the streets around it, extending housing towards Jubilee.',s.pairs.manors,['Earlier market proposal','Market and housing study'])}
+ ${twinStudy('Water comes to Wretham','A pond takes the place of the open court. Winter gardens and the shared potting room now face the water.',s.pairs.pond,['The open court','Wretham Water Court'])}
+ ${twinStudy('Ash and Alder','The smooth blocks give way to brick bays and recessed windows. A passage between the two houses frames a view towards Helix.',s.pairs.ash,['Early massing','The brick street'])}
+ ${twinStudy('Halcyon from above','Approximate framing. Look for the line of gardens between the campus and the newer brick courts. The two cameras differ.',s.pairs.hal,['First district composition','Water Court study · Approximate framing'])}
+ ${crosslinks(['district.japantown','district.little-earth','district.halcyon'])}${creditLine()}</article>`;
+}
+function bindStories(){
+ if($('#camera')){
+  let light=0;
+  function paint(){
+   $('#light-view').innerHTML=studyFigure(storyImages.light[+$('#camera').value][light]);
+   for(const b of document.querySelectorAll('[data-light]'))b.setAttribute('aria-pressed',String(+b.dataset.light===light));
+  }
+  $('#camera').onchange=paint;
+  for(const b of document.querySelectorAll('[data-light]'))b.onclick=()=>{light=+b.dataset.light;paint()};
+ }
+ const pick=$('#walk-index');
+ if(pick){
+  function go(i){
+   i=(12+i)%12;pick.value=String(i);$('#walk-frame').innerHTML=streetFrame(i);
+   for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(+b.dataset.view===i));
+  }
+  $('#walk-prev').onclick=()=>go(+pick.value-1);$('#walk-next').onclick=()=>go(+pick.value+1);
+  pick.onchange=()=>go(+pick.value);
+  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>go(+b.dataset.view);
+ }
+}
+
+
 function journalPage(id){
   if(!id)return `<div class="shell page">${intro('Project notes','Development journal','Notes on making Emberfall, from the first city streets to the shape of the skyline.')}
     ${journalCards([...journal].sort(newest))}</div>`;
   const j=get(journal,id);
   if(!j)return missing();
+  if([walkStory,lightStory].includes('journal/'+id))return story(j);
   if(id==='journal.ouseburn')galleryList=['art.japan-19','art.japan-11','art.japan-18'].map(heroArt);
   const m=heroArt(j.media);
   return `<article class="shell page article">${link('journal','All entries')}
@@ -199,921 +286,113 @@ let mapPosition;
 const findSite=id=>maps.some(v=>v.points.some(p=>p.entry===id));
 // Only the six uncropped overheads use registered coordinates. The
 // perspective images and the independent architectural maps have no shared pins.
-const plans=[
-  {
-    "key": "overview",
-    "group": "world",
-    "view": "Developed core",
-    "title": "The city on the Tyne",
-    "body": "Trace the bridges between Newcastle and Gateshead. The Falls is shown in simplified form. Follow the railway east to Japantown or switch to Little Earth for its separate planning preview.",
-    "status": "World planning · Wider model",
-    "metres": 2160,
-    "points": [
-      {
-        "n": 4,
-        "name": "The Falls",
-        "picture": "art.atlas-east-skyline",
-        "text": "The two towers mark the approach to Tyne Bridge. These planning silhouettes show the scale of the waterfront.",
-        "path": "atlas/building.twin-towers",
-        "action": "See the detailed waterfront",
-        "u": 0.283533,
-        "v": 0.744174
-      },
-      {
-        "n": 27,
-        "name": "Central Japantown",
-        "picture": "art.atlas-central",
-        "text": "The streets between tall housing blocks connect the station area with the waterfront.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.563073,
-        "v": 0.493223
-      },
-      {
-        "n": 26,
-        "name": "Floating Village inn",
-        "picture": "art.atlas-village",
-        "text": "The inn marks the small buildings and moorings around the Ouseburn basin.",
-        "path": "encyclopedia/district.japantown/floating-village",
-        "action": "Explore Floating Village",
-        "u": 0.551144,
-        "v": 0.268197
-      },
-      {
-        "n": 28,
-        "name": "Lantern Market",
-        "picture": "art.atlas-market-lane",
-        "text": "The planning mockup shows the lane beneath the galleries. The detailed market is a separate exterior study.",
-        "path": "encyclopedia/district.japantown/lantern-market",
-        "action": "See the market study",
-        "u": 0.453569,
-        "v": 0.494132
-      },
-      {
-        "n": 31,
-        "name": "Japantown Station",
-        "picture": "art.japan-01",
-        "text": "The hall bridges the railway and carries a public passage between neighbourhoods.",
-        "path": "atlas/station",
-        "action": "Station close-up",
-        "u": 0.4733725,
-        "v": 0.4229275
-      },
-      {
-        "n": 23,
-        "name": "Baltic",
-        "picture": "art.atlas-east-skyline",
-        "text": "The rebuilt mill anchors Ironclad Headquarters on the south bank.",
-        "path": "encyclopedia/building.ironclad/baltic-mill",
-        "action": "Visit Baltic Mill",
-        "u": 0.466819,
-        "v": 0.747124
-      },
-      {
-        "n": 30,
-        "name": "Northern estates",
-        "picture": "art.atlas-terraces",
-        "text": "Lower homes and terraces follow the slope above the village.",
-        "path": "encyclopedia/district.japantown/northern-estates",
-        "action": "Visit the estates",
-        "u": 0.529982,
-        "v": 0.16192
-      },
-      {
-        "n": 5,
-        "name": "Tyne Bridge",
-        "picture": "art.atlas-south-west",
-        "text": "The road crosses the Tyne beside the towers of The Falls.",
-        "path": "atlas/landmark.tyne",
-        "action": "See the bridge model",
-        "u": 0.284002,
-        "v": 0.81119
-      },
-      {
-        "n": 20,
-        "name": "The Sage",
-        "picture": "art.atlas-south-west",
-        "text": "The curved roof beside the Tyne marks the site of Concord Headquarters.",
-        "path": "encyclopedia/building.hall",
-        "action": "Visit Concord Headquarters",
-        "u": 0.388572,
-        "v": 0.858432
-      },
-      {
-        "n": 29,
-        "name": "Velvet Quarter",
-        "picture": "art.atlas-velvet",
-        "text": "Japantown’s nightlife strip reaches a short distance into Little Earth.",
-        "path": "encyclopedia/district.japantown/velvet-quarter",
-        "action": "Explore the quarter",
-        "u": 0.419944,
-        "v": 0.503273
-      },
-      {
-        "n": 37,
-        "name": "Riverside Village",
-        "picture": "art.atlas-from-tyne",
-        "text": "This waterfront area sits farther downriver from the central towers.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.648818,
-        "v": 0.520937
-      },
-      {
-        "n": 40,
-        "name": "Shieldfield",
-        "picture": "art.atlas-terraces",
-        "text": "The western approach sits between the northern homes and the station area.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.407923,
-        "v": 0.346009
-      },
-      {
-        "n": 41,
-        "name": "The Stacks",
-        "picture": "art.atlas-from-tyne",
-        "text": "The eastern approaches show the changing height of the district.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.693427,
-        "v": 0.412868
-      },
-      {
-        "n": 42,
-        "name": "Rounded tower",
-        "picture": "art.atlas-central",
-        "text": "A rounded silhouette stands out among the central blocks.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.538962,
-        "v": 0.585986
-      }
-    ],
-    "photo": "art.atlas-city-centre",
-    "pictures": [
-      "art.atlas-south-west",
-      "art.atlas-east-skyline"
-    ]
-  },
-  {
-    "key": "region",
-    "group": "world",
-    "view": "Wider terrain",
-    "title": "Newcastle and Gateshead",
-    "body": "The wider terrain puts the developed waterfront in context. The darker lines across the valley follow the river, railway and main approaches. Open ground includes unfinished parts of the model.",
-    "status": "World planning · Wider model",
-    "metres": 3300,
-    "points": [
-      {
-        "n": 5,
-        "name": "Tyne Bridge",
-        "picture": "art.atlas-south-west",
-        "text": "The road crosses the Tyne beside the towers of The Falls.",
-        "path": "atlas/landmark.tyne",
-        "action": "See the bridge model",
-        "u": 0.475892,
-        "v": 0.698279
-      },
-      {
-        "n": 4,
-        "name": "The Falls",
-        "picture": "art.atlas-east-skyline",
-        "text": "The two towers mark the approach to Tyne Bridge. These planning silhouettes show the scale of the waterfront.",
-        "path": "atlas/building.twin-towers",
-        "action": "See the detailed waterfront",
-        "u": 0.475585,
-        "v": 0.650028
-      },
-      {
-        "n": 27,
-        "name": "Central Japantown",
-        "picture": "art.atlas-central",
-        "text": "The streets between tall housing blocks connect the station area with the waterfront.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.658557,
-        "v": 0.469343
-      },
-      {
-        "n": 26,
-        "name": "Floating Village inn",
-        "picture": "art.atlas-village",
-        "text": "The inn marks the small buildings and moorings around the Ouseburn basin.",
-        "path": "encyclopedia/district.japantown/floating-village",
-        "action": "Explore Floating Village",
-        "u": 0.650749,
-        "v": 0.307324
-      },
-      {
-        "n": 30,
-        "name": "Northern estates",
-        "picture": "art.atlas-terraces",
-        "text": "Lower homes and terraces follow the slope above the village.",
-        "path": "encyclopedia/district.japantown/northern-estates",
-        "action": "Visit the estates",
-        "u": 0.636898,
-        "v": 0.230805
-      },
-      {
-        "n": 20,
-        "name": "The Sage",
-        "picture": "art.atlas-south-west",
-        "text": "The curved roof beside the Tyne marks the site of Concord Headquarters.",
-        "path": "encyclopedia/building.hall",
-        "action": "Visit Concord Headquarters",
-        "u": 0.544338,
-        "v": 0.732293
-      },
-      {
-        "n": 23,
-        "name": "Baltic",
-        "picture": "art.atlas-east-skyline",
-        "text": "The rebuilt mill anchors Ironclad Headquarters on the south bank.",
-        "path": "encyclopedia/building.ironclad/baltic-mill",
-        "action": "Visit Baltic Mill",
-        "u": 0.595554,
-        "v": 0.652152
-      },
-      {
-        "n": 31,
-        "name": "Japantown Station",
-        "picture": "art.japan-01",
-        "text": "The hall bridges the railway and carries a public passage between neighbourhoods.",
-        "path": "atlas/station",
-        "action": "Station close-up",
-        "u": 0.5998438,
-        "v": 0.41873
-      },
-      {
-        "n": 41,
-        "name": "The Stacks",
-        "picture": "art.atlas-from-tyne",
-        "text": "The eastern approaches show the changing height of the district.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.74388,
-        "v": 0.411487
-      }
-    ],
-    "photo": "art.atlas-tyne-region",
-    "pictures": [
-      "art.atlas-south-west",
-      "art.atlas-east-skyline"
-    ]
-  },
-  {
-    "key": "japantown",
-    "group": "japan",
-    "view": "Whole district",
-    "title": "Japantown",
-    "body": "From the riverfront, follow the taller blocks inland to the station and on towards the northern housing. The water opens out into the Floating Village. The whole district is shown as a blockout.",
-    "status": "World planning · District blockout",
-    "metres": 1440,
-    "points": [
-      {
-        "n": 28,
-        "name": "Lantern Market",
-        "picture": "art.atlas-market-lane",
-        "text": "The planning mockup shows the lane beneath the galleries. The detailed market is a separate exterior study.",
-        "path": "encyclopedia/district.japantown/lantern-market",
-        "action": "See the market study",
-        "u": 0.327576,
-        "v": 0.662105
-      },
-      {
-        "n": 26,
-        "name": "Floating Village inn",
-        "picture": "art.atlas-village",
-        "text": "The inn marks the small buildings and moorings around the Ouseburn basin.",
-        "path": "encyclopedia/district.japantown/floating-village",
-        "action": "Explore Floating Village",
-        "u": 0.473939,
-        "v": 0.376155
-      },
-      {
-        "n": 30,
-        "name": "Northern estates",
-        "picture": "art.atlas-terraces",
-        "text": "Lower homes and terraces follow the slope above the village.",
-        "path": "encyclopedia/district.japantown/northern-estates",
-        "action": "Visit the estates",
-        "u": 0.442196,
-        "v": 0.241649
-      },
-      {
-        "n": 27,
-        "name": "Central Japantown",
-        "picture": "art.atlas-central",
-        "text": "The streets between tall housing blocks connect the station area with the waterfront.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.491832,
-        "v": 0.660954
-      },
-      {
-        "n": 31,
-        "name": "Japantown Station",
-        "picture": "art.japan-01",
-        "text": "The hall bridges the railway and carries a public passage between neighbourhoods.",
-        "path": "atlas/station",
-        "action": "Station close-up",
-        "u": 0.3572809,
-        "v": 0.5719863
-      },
-      {
-        "n": 29,
-        "name": "Velvet Quarter",
-        "picture": "art.atlas-velvet",
-        "text": "Japantown’s nightlife strip reaches a short distance into Little Earth.",
-        "path": "encyclopedia/district.japantown/velvet-quarter",
-        "action": "Explore the quarter",
-        "u": 0.277139,
-        "v": 0.673674
-      },
-      {
-        "n": 41,
-        "name": "The Stacks",
-        "picture": "art.atlas-from-tyne",
-        "text": "The eastern approaches show the changing height of the district.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.687363,
-        "v": 0.559254
-      },
-      {
-        "n": 35,
-        "name": "Byker Bridge",
-        "picture": "art.japan-17",
-        "text": "The A193 crosses the valley alongside two railway decks.",
-        "path": "encyclopedia/landmark.japantown-crossings/ouseburn",
-        "action": "Explore the crossings",
-        "u": 0.5782094,
-        "v": 0.5120488
-      },
-      {
-        "n": 36,
-        "name": "Watergate",
-        "picture": "art.atlas-village",
-        "text": "A planning landmark at the edge of the basin.",
-        "path": "encyclopedia/district.japantown/floating-village",
-        "action": "Explore the basin",
-        "u": 0.563761,
-        "v": 0.483816
-      },
-      {
-        "n": 37,
-        "name": "Riverside Village",
-        "picture": "art.atlas-from-tyne",
-        "text": "This waterfront area sits farther downriver from the central towers.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.620449,
-        "v": 0.696029
-      },
-      {
-        "n": 38,
-        "name": "Japantown Crossing",
-        "picture": "art.japan-07",
-        "text": "Station Walk leads towards Japantown Crossing and the commercial Skywalk.",
-        "path": "encyclopedia/building.japantown-station/station-walk",
-        "action": "Follow Station Walk",
-        "u": 0.412992,
-        "v": 0.574065
-      },
-      {
-        "n": 40,
-        "name": "Shieldfield",
-        "picture": "art.atlas-terraces",
-        "text": "The western approach sits between the northern homes and the station area.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.259107,
-        "v": 0.474636
-      },
-      {
-        "n": 42,
-        "name": "Rounded tower",
-        "picture": "art.atlas-central",
-        "text": "A rounded silhouette stands out among the central blocks.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.455666,
-        "v": 0.778357
-      },
-      {
-        "n": 48,
-        "name": "B · Lower Ouseburn",
-        "picture": "art.japan-12",
-        "text": "The raised route from City Road to Walker Road crosses the lower valley.",
-        "path": "encyclopedia/landmark.japantown-crossings/lower-ouseburn",
-        "action": "Explore the crossings",
-        "u": 0.6367802,
-        "v": 0.7904051
-      },
-      {
-        "n": 49,
-        "name": "C · Service spur",
-        "picture": "art.japan-14",
-        "text": "Restricted access ends in a turning circle above the quarry.",
-        "path": "encyclopedia/landmark.japantown-crossings/village",
-        "action": "Explore the crossings",
-        "u": 0.4394194,
-        "v": 0.3979781
-      },
-      {
-        "n": 50,
-        "name": "D · Newington Road",
-        "picture": "art.japan-15",
-        "text": "Public arrivals follow a clockwise loop on the rim.",
-        "path": "encyclopedia/landmark.japantown-crossings/village",
-        "action": "Explore the crossings",
-        "u": 0.5889505,
-        "v": 0.3514431
-      },
-      {
-        "n": 51,
-        "name": "Village passenger bay",
-        "picture": "art.japan-16",
-        "text": "The terrace path starts near the drop-off. The descent to the settlement is unresolved.",
-        "path": "encyclopedia/landmark.japantown-crossings/village",
-        "action": "Explore the crossings",
-        "u": 0.5879576,
-        "v": 0.3756988
-      }
-    ],
-    "photo": "art.atlas-japantown",
-    "pictures": [
-      "art.atlas-from-tyne",
-      "art.atlas-terraces",
-      "art.atlas-central",
-      "art.atlas-market-court",
-      "art.atlas-velvet",
-      "art.atlas-market-lane",
-      "art.atlas-village"
-    ]
-  },
-  {
-    "key": "rail",
-    "group": "japan",
-    "view": "Station & rail",
-    "title": "Through the cutting",
-    "body": "The road crossings, railway and proposed Metro frontage meet at different levels. This planning view leaves some connections unfinished.",
-    "status": "World planning · District blockout",
-    "metres": 512,
-    "points": [
-      {
-        "n": 31,
-        "name": "Japantown Station",
-        "picture": "art.japan-01",
-        "text": "The hall bridges the railway and carries a public passage between neighbourhoods.",
-        "path": "encyclopedia/building.japantown-station",
-        "action": "Explore the station",
-        "u": 0.2294619,
-        "v": 0.597717
-      },
-      {
-        "n": 39,
-        "name": "Metro deck end",
-        "picture": "art.japan-09",
-        "text": "The deck ends beside the main line. An interchange remains unconfirmed.",
-        "path": "encyclopedia/building.japantown-station/metro",
-        "action": "Explore the station",
-        "u": 0.3829404,
-        "v": 0.4982569
-      },
-      {
-        "n": 35,
-        "name": "Byker Bridge",
-        "picture": "art.japan-17",
-        "text": "The A193 crosses the valley alongside two railway decks.",
-        "path": "encyclopedia/landmark.japantown-crossings/ouseburn",
-        "action": "Explore the crossings",
-        "u": 0.8508232,
-        "v": 0.3313281
-      },
-      {
-        "n": 38,
-        "name": "Japantown Crossing",
-        "picture": "art.japan-07",
-        "text": "Station Walk leads towards Japantown Crossing and the commercial Skywalk.",
-        "path": "encyclopedia/building.japantown-station/station-walk",
-        "action": "Follow Station Walk",
-        "u": 0.38615,
-        "v": 0.606955
-      },
-      {
-        "n": 27,
-        "name": "Central Japantown",
-        "picture": "art.atlas-central",
-        "text": "The streets between tall housing blocks connect the station area with the waterfront.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.607886,
-        "v": 0.99313
-      },
-      {
-        "n": 36,
-        "name": "Watergate",
-        "picture": "art.atlas-village",
-        "text": "A planning landmark at the edge of the basin.",
-        "path": "encyclopedia/district.japantown/floating-village",
-        "action": "Explore the basin",
-        "u": 0.810188,
-        "v": 0.205849
-      },
-      {
-        "n": 46,
-        "name": "Metro viaduct",
-        "picture": "art.japan-18",
-        "text": "The Metro curves between Byker Bridge and the mainline viaduct.",
-        "path": "encyclopedia/landmark.japantown-crossings/ouseburn",
-        "action": "Explore the crossings",
-        "u": 0.8078154,
-        "v": 0.158816
-      },
-      {
-        "n": 47,
-        "name": "Mainline viaduct",
-        "picture": "art.japan-19",
-        "text": "The railway takes a straighter line high above the valley floor.",
-        "path": "encyclopedia/landmark.japantown-crossings/ouseburn",
-        "action": "Explore the crossings",
-        "u": 0.7687822,
-        "v": 0.0751215
-      },
-      {
-        "n": 52,
-        "name": "A · New Bridge Street",
-        "picture": "art.japan-10",
-        "text": "The road crosses the cutting just west of the hall.",
-        "path": "encyclopedia/landmark.japantown-crossings/new-bridge-street",
-        "action": "Explore the crossings",
-        "u": 0.0742188,
-        "v": 0.7335005
-      }
-    ],
-    "photo": "art.atlas-station",
-    "pictures": [
-      "art.japan-18",
-      "art.japan-10",
-      "art.atlas-rail-cutting"
-    ]
-  },
-  {
-    "key": "station",
-    "group": "japan",
-    "view": "Station close-up",
-    "title": "Japantown Station",
-    "body": "Follow the tracks from New Bridge Street to the platforms, then look for the public passage across the cutting. The unfinished Metro deck lies to the north-east.",
-    "status": "World planning · Station blockout",
-    "metres": 237,
-    "points": [
-      {
-        "n": 31,
-        "name": "Japantown Station",
-        "picture": "art.japan-01",
-        "text": "The hall bridges the railway and carries a public passage between neighbourhoods.",
-        "path": "encyclopedia/building.japantown-station",
-        "action": "Explore the station",
-        "u": 0.5104831,
-        "v": 0.5310736
-      },
-      {
-        "n": 52,
-        "name": "A · New Bridge Street",
-        "picture": "art.japan-10",
-        "text": "The road crosses the cutting just west of the hall.",
-        "path": "encyclopedia/landmark.japantown-crossings/new-bridge-street",
-        "action": "Explore the crossings",
-        "u": 0.1751055,
-        "v": 0.8244118
-      },
-      {
-        "n": 39,
-        "name": "Metro deck end",
-        "picture": "art.japan-09",
-        "text": "The deck ends beside the main line. An interchange remains unconfirmed.",
-        "path": "encyclopedia/building.japantown-station/metro",
-        "action": "Explore the station",
-        "u": 0.8420485,
-        "v": 0.3162063
-      },
-      {
-        "n": 43,
-        "name": "Public passage",
-        "picture": "art.japan-03",
-        "text": "A six-metre-wide walkway crosses the tracks outside the ticket gates.",
-        "path": "encyclopedia/building.japantown-station/forecourt",
-        "action": "Explore the station",
-        "u": 0.464097,
-        "v": 0.5735827
-      },
-      {
-        "n": 44,
-        "name": "Platform 1",
-        "picture": "art.japan-04",
-        "text": "One of two planned 125-metre platforms beneath the hall.",
-        "path": "encyclopedia/building.japantown-station/platforms",
-        "action": "Explore the station",
-        "u": 0.3857173,
-        "v": 0.5950567
-      },
-      {
-        "n": 45,
-        "name": "Platform 2",
-        "picture": "art.japan-05",
-        "text": "The second platform faces the first across the tracks. Boarding gaps are under review.",
-        "path": "encyclopedia/building.japantown-station/platforms",
-        "action": "Explore the station",
-        "u": 0.406962,
-        "v": 0.6697553
-      }
-    ],
-    "photo": "art.japan-06",
-    "pictures": [
-      "art.japan-01",
-      "art.japan-05",
-      "art.japan-08"
-    ]
-  },
-  {
-    "key": "little-earth",
-    "group": "earth",
-    "view": "Manors",
-    "title": "Little Earth",
-    "body": "Follow the approaches from Swan House to the market at Manors. The Bazaar and nearby structures belong to this separate planning preview. They have yet to join the wider model.",
-    "status": "Little Earth · Separate planning preview",
-    "metres": 740,
-    "points": [
-      {
-        "n": 32,
-        "name": "Grand Bazaar",
-        "picture": "art.atlas-bazaar",
-        "text": "At Manors, the planned 91 × 65 m market sits between the railway and the A167(M) approaches. Its long axis runs roughly north–south.",
-        "path": "encyclopedia/district.little-earth/grand-bazaar",
-        "action": "Explore the Grand Bazaar",
-        "u": 0.459459,
-        "v": 0.346154
-      },
-      {
-        "n": 33,
-        "name": "Swan House",
-        "picture": "art.atlas-manors",
-        "text": "The road curves around Swan House, separate from the market hall at Manors.",
-        "path": "encyclopedia/district.little-earth",
-        "action": "Read about Little Earth",
-        "u": 0.236485,
-        "v": 0.734505
-      },
-      {
-        "n": 29,
-        "name": "Velvet Quarter",
-        "picture": "art.atlas-velvet",
-        "text": "Japantown’s nightlife strip reaches a short distance into Little Earth.",
-        "path": "encyclopedia/district.japantown/velvet-quarter",
-        "action": "Explore the quarter",
-        "u": 0.863621,
-        "v": 0.406351
-      },
-      {
-        "n": 34,
-        "name": "Manors car park",
-        "picture": "art.atlas-manors",
-        "text": "The car park is part of the separate Manors planning study.",
-        "path": "encyclopedia/district.little-earth",
-        "action": "Read about Little Earth",
-        "u": 0.36065,
-        "v": 0.659159
-      }
-    ],
-    "photo": "art.atlas-little-earth",
-    "pictures": [
-      "art.atlas-bazaar",
-      "art.atlas-swan-house",
-      "art.atlas-manors"
-    ]
-  },
-  {
-    "key": "neighbours",
-    "group": "earth",
-    "view": "Neighbouring districts",
-    "title": "Above The Falls",
-    "body": "The waterfront lies south of the market. Look east along the railway to find the streets of Japantown. This separate planning preview places the three districts in context.",
-    "status": "Little Earth · Separate planning preview",
-    "metres": 1410,
-    "points": [
-      {
-        "n": 32,
-        "name": "Grand Bazaar",
-        "picture": "art.atlas-bazaar",
-        "text": "At Manors, the planned 91 × 65 m market sits between the railway and the A167(M) approaches. Its long axis runs roughly north–south.",
-        "path": "encyclopedia/district.little-earth/grand-bazaar",
-        "action": "Explore the Grand Bazaar",
-        "u": 0.343972,
-        "v": 0.363462
-      },
-      {
-        "n": 4,
-        "name": "The Falls",
-        "picture": "art.atlas-east-skyline",
-        "text": "The two towers mark the approach to Tyne Bridge. These planning silhouettes show the scale of the waterfront.",
-        "path": "atlas/building.twin-towers",
-        "action": "See the detailed waterfront",
-        "u": 0.347114,
-        "v": 0.76881
-      },
-      {
-        "n": 27,
-        "name": "Central Japantown",
-        "picture": "art.atlas-central",
-        "text": "The streets between tall housing blocks connect the station area with the waterfront.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.775346,
-        "v": 0.377905
-      },
-      {
-        "n": 33,
-        "name": "Swan House",
-        "picture": "art.atlas-manors",
-        "text": "The road curves around Swan House, separate from the market hall at Manors.",
-        "path": "encyclopedia/district.little-earth",
-        "action": "Read about Little Earth",
-        "u": 0.22695,
-        "v": 0.557637
-      },
-      {
-        "n": 28,
-        "name": "Lantern Market",
-        "picture": "art.atlas-market-lane",
-        "text": "The planning mockup shows the lane beneath the galleries. The detailed market is a separate exterior study.",
-        "path": "encyclopedia/district.japantown/lantern-market",
-        "action": "See the market study",
-        "u": 0.607595,
-        "v": 0.379321
-      },
-      {
-        "n": 31,
-        "name": "Japantown Station",
-        "picture": "art.atlas-rail-cutting",
-        "text": "The main line and Metro meet the surrounding roads here. The Metro frontage and access routes are unfinished.",
-        "path": "atlas/rail",
-        "action": "View the rail corridor",
-        "u": 0.637932,
-        "v": 0.268406
-      },
-      {
-        "n": 5,
-        "name": "Tyne Bridge",
-        "picture": "art.atlas-south-west",
-        "text": "The road crosses the Tyne beside the towers of The Falls.",
-        "path": "atlas/landmark.tyne",
-        "action": "See the bridge model",
-        "u": 0.347833,
-        "v": 0.8732
-      },
-      {
-        "n": 20,
-        "name": "The Sage",
-        "picture": "art.atlas-south-west",
-        "text": "The curved roof beside the Tyne marks the site of Concord Headquarters.",
-        "path": "encyclopedia/building.hall",
-        "action": "Visit Concord Headquarters",
-        "u": 0.508026,
-        "v": 0.946788
-      },
-      {
-        "n": 23,
-        "name": "Baltic",
-        "picture": "art.atlas-east-skyline",
-        "text": "The rebuilt mill anchors Ironclad Headquarters on the south bank.",
-        "path": "encyclopedia/building.ironclad/baltic-mill",
-        "action": "Visit Baltic Mill",
-        "u": 0.627893,
-        "v": 0.773405
-      },
-      {
-        "n": 29,
-        "name": "Velvet Quarter",
-        "picture": "art.atlas-velvet",
-        "text": "Japantown’s nightlife strip reaches a short distance into Little Earth.",
-        "path": "encyclopedia/district.japantown/velvet-quarter",
-        "action": "Explore the quarter",
-        "u": 0.556085,
-        "v": 0.39356
-      },
-      {
-        "n": 34,
-        "name": "Manors car park",
-        "picture": "art.atlas-manors",
-        "text": "The car park is part of the separate Manors planning study.",
-        "path": "encyclopedia/district.little-earth",
-        "action": "Read about Little Earth",
-        "u": 0.292114,
-        "v": 0.519964
-      },
-      {
-        "n": 37,
-        "name": "Riverside Village",
-        "picture": "art.atlas-from-tyne",
-        "text": "This waterfront area sits farther downriver from the central towers.",
-        "path": "encyclopedia/district.japantown",
-        "action": "Read about Japantown",
-        "u": 0.9067,
-        "v": 0.421075
-      }
-    ],
-    "photo": "art.atlas-connections",
-    "pictures": [
-      "art.atlas-three-districts",
-      "art.atlas-swan-house",
-      "art.atlas-bazaar"
-    ]
-  }
-];
+const plans=[{"key": "overview", "group": "world", "view": "City overview", "title": "From the Tyne northwards", "body": "Start at the bridges of The Falls. The railway cuts through Little Earth and Japantown, with the lakes and gardens of Halcyon beyond it.", "status": "Provisional city planning", "metres": 2090, "photo": "art.study-10", "pictures": ["art.study-04", "art.study-19", "art.study-65"], "points": [{"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.41570478, "v": 0.16615906}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.32100622, "v": 0.53222427}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.51793517, "v": 0.47493713}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.32173708, "v": 0.77927632}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.59831172, "v": 0.32835}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.74536005, "v": 0.46540673}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.51116244, "v": 0.78207076}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.554711, "v": 0.47321374}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.44739545, "v": 0.32618392}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.3429622, "v": 0.20401871}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.68497177, "v": 0.43891725}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.49746842, "v": 0.54239415}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.34810215, "v": 0.57118567}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.42911483, "v": 0.6077193}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.43483445, "v": 0.56746462}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.2883756, "v": 0.7338152}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.30725287, "v": 0.67757047}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.4413945, "v": 0.27775088}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.44473206, "v": 0.26656784}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.43565957, "v": 0.32876491}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.4463012, "v": 0.30585117}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.34575766, "v": 0.4390652}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.41981172, "v": 0.09773392}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.36170383, "v": 0.28351199}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.33082392, "v": 0.16933713}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.37957249, "v": 0.15993889}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.30403038, "v": 0.46317105}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.46457799, "v": 0.7635117}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.66019928, "v": 0.4089383}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.59221794, "v": 0.44502515}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.51882344, "v": 0.58523655}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.58572177, "v": 0.62941345}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.28463206, "v": 0.62793129}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.24066938, "v": 0.65084357}, {"n": 88, "name": "The Sage", "path": "atlas/building.hall", "picture": "art.study-04", "text": "High view of the three districts", "action": "Detailed waterfront", "u": 0.43029474, "v": 0.88752018}, {"n": 89, "name": "Tyne Bridge", "path": "atlas/landmark.tyne", "picture": "art.tyne-arch", "text": "Stone and steel", "action": "Detailed waterfront", "u": 0.32222249, "v": 0.8427652}]}, {"key": "station-walk", "group": "japan", "view": "Station Walk", "title": "Along the covered street", "body": "The bridge hall is on the left. Six crossings meet to the east, with a second shopping walk above the street.", "status": "Provisional city planning", "metres": 240, "photo": "art.study-30", "pictures": ["art.study-31", "art.study-37", "art.study-38"], "points": [{"n": 31, "name": "Japantown Station", "path": "journal/journal.station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Walk the station street", "u": 0.26035208, "v": 0.51428333}, {"n": 53, "name": "Station crossroads", "path": "journal/journal.station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Walk the station street", "u": 0.58060833, "v": 0.49463667}, {"n": 95, "name": "East gallery", "path": "journal/journal.station-walk", "picture": "art.study-38", "text": "The public gallery above the crossing", "action": "Walk the station street", "u": 0.66558333, "v": 0.39953333}, {"n": 90, "name": "Station Walk stair", "path": "journal/journal.station-walk", "picture": "art.study-38", "text": "The public gallery above the crossing", "action": "Walk the station street", "u": 0.56189792, "v": 0.50447333}, {"n": 91, "name": "New Bridge Street span", "path": "journal/journal.station-walk", "picture": "art.study-39", "text": "The junction between the upper buildings", "action": "Walk the station street", "u": 0.74254583, "v": 0.42577}, {"n": 92, "name": "Eastern stair", "path": "journal/journal.station-walk", "picture": "art.study-40", "text": "The upper walk back towards the station", "action": "Walk the station street", "u": 0.77359792, "v": 0.55597}, {"n": 93, "name": "Lookout", "path": "journal/journal.station-walk", "picture": "art.study-35", "text": "Station Walk from above the road", "action": "Walk the station street", "u": 0.58592917, "v": 0.47601333}, {"n": 94, "name": "Western gallery", "path": "journal/journal.station-walk", "picture": "art.study-34", "text": "Shopfronts on the way to the crossing", "action": "Walk the station street", "u": 0.54322917, "v": 0.48842333}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.90723125, "v": 0.17328667}]}, {"key": "japantown", "group": "japan", "view": "Whole district", "title": "Japantown", "body": "Follow the waterfront inland to Lantern Market, then look north for the moorings below the terraces.", "status": "Provisional city planning", "metres": 1440, "photo": "art.study-17", "pictures": ["art.study-19", "art.atlas-terraces", "art.atlas-village"], "points": [{"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.32757569, "v": 0.66210469}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.3572809, "v": 0.57198633}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.47393854, "v": 0.37615508}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.59971597, "v": 0.52386602}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.68736285, "v": 0.5592543}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.41065694, "v": 0.56968398}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.07146042, "v": 0.64851836}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.11078715, "v": 0.70056836}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.22836806, "v": 0.749375}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.23666944, "v": 0.69559727}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.02410069, "v": 0.91783125}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.05149896, "v": 0.8426918}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.24619062, "v": 0.30855781}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.25103472, "v": 0.29361797}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.25490035, "v": 0.37326133}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.23786701, "v": 0.37670938}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.25331215, "v": 0.34609805}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.10738438, "v": 0.52406367}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.21486563, "v": 0.06806641}, {"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.20890486, "v": 0.15947813}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.13052847, "v": 0.3162543}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.10332708, "v": 0.21005625}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.08570972, "v": 0.16372383}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.15646285, "v": 0.15116836}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.04682187, "v": 0.55626758}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.07252118, "v": 0.97856445}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.34745104, "v": 0.98229766}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.27983889, "v": 0.95750391}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.56376146, "v": 0.48381602}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.4650941, "v": 0.53202578}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.35857014, "v": 0.71933945}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.45566563, "v": 0.77835703}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.01866736, "v": 0.77637695}]}, {"key": "rail", "group": "japan", "view": "Rail cutting", "title": "Through the cutting", "body": "The bridge hall spans the tracks. Farther east the railway and Metro cross the valley on separate decks.", "status": "Provisional city planning", "metres": 512, "photo": "art.study-18", "pictures": ["art.study-27", "art.study-23", "art.study-25"], "points": [{"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.22946191, "v": 0.59771701}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.91131055, "v": 0.38384896}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.37958203, "v": 0.58748438}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.81018848, "v": 0.20584896}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.14591602, "v": 0.99824306}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.53268652, "v": 0.42011458}]}, {"key": "station", "group": "japan", "view": "Hall & platforms", "title": "The bridge hall", "body": "Follow the tracks from New Bridge Street to the platforms, then look for the public passage across the cutting. The unfinished Metro deck lies to the north-east.", "status": "Earlier station blockout", "metres": 237, "points": [{"n": 31, "name": "Japantown Station", "picture": "art.japan-01", "text": "The hall bridges the railway and carries a public passage between neighbourhoods.", "path": "encyclopedia/building.japantown-station", "action": "Explore the station", "u": 0.5104831, "v": 0.5310736}, {"n": 52, "name": "A · New Bridge Street", "picture": "art.japan-10", "text": "The road crosses the cutting just west of the hall.", "path": "encyclopedia/landmark.japantown-crossings/new-bridge-street", "action": "Explore the crossings", "u": 0.1751055, "v": 0.8244118}, {"n": 39, "name": "Metro deck end", "picture": "art.japan-09", "text": "The deck ends beside the main line. An interchange remains unconfirmed.", "path": "encyclopedia/building.japantown-station/metro", "action": "Explore the station", "u": 0.8420485, "v": 0.3162063}, {"n": 43, "name": "Public passage", "picture": "art.japan-03", "text": "A six-metre-wide walkway crosses the tracks outside the ticket gates.", "path": "encyclopedia/building.japantown-station/forecourt", "action": "Explore the station", "u": 0.464097, "v": 0.5735827}, {"n": 44, "name": "Platform 1", "picture": "art.japan-04", "text": "One of two planned 125-metre platforms beneath the hall.", "path": "encyclopedia/building.japantown-station/platforms", "action": "Explore the station", "u": 0.3857173, "v": 0.5950567}, {"n": 45, "name": "Platform 2", "picture": "art.japan-05", "text": "The second platform faces the first across the tracks. Boarding gaps are under review.", "path": "encyclopedia/building.japantown-station/platforms", "action": "Explore the station", "u": 0.406962, "v": 0.6697553}], "photo": "art.japan-06", "pictures": ["art.japan-01", "art.japan-05", "art.japan-08"]}, {"key": "little-earth", "group": "earth", "view": "Manors", "title": "Little Earth", "body": "The market roof fills the space between road and rail. Follow the tracks towards Jubilee.", "status": "Provisional city planning", "metres": 740, "photo": "art.study-43", "pictures": ["art.study-44", "art.study-48", "art.study-51"], "points": [{"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.46338243, "v": 0.34442981}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.76871622, "v": 0.59269231}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.23648514, "v": 0.73450481}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.78487027, "v": 0.46031635}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.53991014, "v": 0.47255288}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.42453851, "v": 0.82239519}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.53328851, "v": 0.03807981}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.41543716, "v": 0.11735096}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.96176892, "v": 0.37787308}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.36065, "v": 0.65915865}]}, {"key": "neighbours", "group": "earth", "view": "Three districts", "title": "Across the railway", "body": "Little Earth sits between the university gardens and the high streets of Japantown.", "status": "Provisional city planning", "metres": 1410, "photo": "art.study-16", "pictures": ["art.study-57", "art.study-20", "art.study-60"], "points": [{"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.3460305, "v": 0.36259952}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.63793227, "v": 0.26840625}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.34711383, "v": 0.7688101}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.75707199, "v": 0.02738317}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.97503723, "v": 0.25273606}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.62789326, "v": 0.77340481}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.69244397, "v": 0.2655726}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.5333734, "v": 0.02382163}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.88552553, "v": 0.20918125}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.60759504, "v": 0.37932115}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.38619397, "v": 0.42666106}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.5062766, "v": 0.48673077}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.51475461, "v": 0.42054279}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.29766312, "v": 0.69406154}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.32564433, "v": 0.60158221}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.51597766, "v": 0.02806538}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.38271879, "v": 0.20942452}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.32086773, "v": 0.2490601}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.55884255, "v": 0.74288942}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.84880603, "v": 0.15988894}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.74803936, "v": 0.21922404}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.63924894, "v": 0.44976394}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.73841028, "v": 0.52240096}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.29211418, "v": 0.51996394}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.22694965, "v": 0.55763702}, {"n": 88, "name": "The Sage", "path": "atlas/building.hall", "picture": "art.study-04", "text": "High view of the three districts", "action": "Detailed waterfront", "u": 0.50802553, "v": 0.94678798}, {"n": 89, "name": "Tyne Bridge", "path": "atlas/landmark.tyne", "picture": "art.tyne-arch", "text": "Stone and steel", "action": "Detailed waterfront", "u": 0.34783333, "v": 0.87320048}]}, {"key": "halcyon", "group": "north", "view": "Campus and gardens", "title": "Halcyon district", "body": "Start at Fern Lake and look south towards Wretham. The district takes shape around the old university.", "status": "Provisional city planning", "metres": 818, "photo": "art.study-59", "pictures": ["art.study-60", "art.study-65", "art.study-72"], "points": [{"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.55968582, "v": 0.28660888}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.64065587, "v": 0.57587156}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.37382763, "v": 0.3550444}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.5701791, "v": 0.16292283}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.42171271, "v": 0.49873732}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.91484841, "v": 0.84164429}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.31772983, "v": 0.94831237}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.62532335, "v": 0.48832347}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.63385086, "v": 0.46810888}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.61067054, "v": 0.580537}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.63786002, "v": 0.53911786}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.38097005, "v": 0.77991702}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.34281418, "v": 0.29235359}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.46736736, "v": 0.27536522}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.27435636, "v": 0.82349101}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.76859291, "v": 0.96669556}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.8208857, "v": 0.84475951}]}, {"key": "terrain", "group": "world", "view": "Foundations", "title": "The shape of the land", "body": "The bend of the Tyne and the steep banks of the Ouseburn set the gradients for streets and bridges. Terrain at the edges is unfinished.", "status": "Provisional city planning", "metres": 5700, "photo": "art.study-11", "pictures": ["art.study-83", "art.study-23"], "points": [{"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.44488123, "v": 0.28917702}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.41015842, "v": 0.42236245}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.4823657, "v": 0.40151968}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.4104264, "v": 0.51224734}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.51183711, "v": 0.34818691}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.56575482, "v": 0.39805223}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.47988237, "v": 0.51326404}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.49585018, "v": 0.40089266}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.45650114, "v": 0.34739883}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.41820895, "v": 0.30295149}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.54361246, "v": 0.38841457}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.47486123, "v": 0.42606255}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.4200936, "v": 0.43653777}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.44979825, "v": 0.44982979}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.45189544, "v": 0.43518394}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.39819386, "v": 0.49570723}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.40511553, "v": 0.47524372}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.45430079, "v": 0.32977745}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.45552456, "v": 0.32570872}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.45219798, "v": 0.34833787}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.45609991, "v": 0.34000117}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.41923395, "v": 0.3884684}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.44638711, "v": 0.26428191}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.42508088, "v": 0.33187351}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.41375825, "v": 0.2903333}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.43163272, "v": 0.28691394}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.40393395, "v": 0.39723883}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.4628014, "v": 0.5065117}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.53452921, "v": 0.37750734}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.50960272, "v": 0.39063681}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.4826914, "v": 0.44164989}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.50722079, "v": 0.45772277}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.39682123, "v": 0.45718351}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.38070158, "v": 0.46551968}, {"n": 88, "name": "The Sage", "path": "atlas/building.hall", "picture": "art.study-04", "text": "High view of the three districts", "action": "Detailed waterfront", "u": 0.45023088, "v": 0.55162968}, {"n": 89, "name": "Tyne Bridge", "path": "atlas/landmark.tyne", "picture": "art.tyne-arch", "text": "Stone and steel", "action": "Detailed waterfront", "u": 0.41060439, "v": 0.53534649}]}, {"key": "region", "group": "world", "view": "Both banks", "title": "Newcastle and Gateshead", "body": "Look across the river from the simplified towers on the south bank to the railway at Manors.", "status": "Provisional city planning", "metres": 3300, "photo": "art.study-12", "pictures": ["art.study-02", "art.study-44"], "points": [{"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.53509788, "v": 0.18405867}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.47512212, "v": 0.46226822}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.59984379, "v": 0.41873}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.475585, "v": 0.65002778}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.65074894, "v": 0.30732378}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.74387955, "v": 0.41148689}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.59555439, "v": 0.65215156}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.62313515, "v": 0.41742022}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.55516864, "v": 0.30567756}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.48902758, "v": 0.212832}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.70563364, "v": 0.39135489}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.58688152, "v": 0.46999733}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.49228288, "v": 0.49187889}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.54359091, "v": 0.51964444}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.54721333, "v": 0.48905089}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.45445606, "v": 0.61547733}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.46641167, "v": 0.57273133}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.55136803, "v": 0.26886844}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.55348182, "v": 0.26036933}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.54773591, "v": 0.30763911}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.55447561, "v": 0.29022467}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.49079803, "v": 0.39146733}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.53769894, "v": 0.13205556}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.50089727, "v": 0.27324689}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.48134, "v": 0.186474}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.51221409, "v": 0.17933133}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.46437076, "v": 0.40978778}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.56605091, "v": 0.63804667}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.68994439, "v": 0.36857089}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.64688955, "v": 0.39599689}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.60040636, "v": 0.50255756}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.6427753, "v": 0.536132}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.45208515, "v": 0.53500556}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.42424212, "v": 0.55241889}, {"n": 88, "name": "The Sage", "path": "atlas/building.hall", "picture": "art.study-04", "text": "High view of the three districts", "action": "Detailed waterfront", "u": 0.54433818, "v": 0.73229311}, {"n": 89, "name": "Tyne Bridge", "path": "atlas/landmark.tyne", "picture": "art.tyne-arch", "text": "Stone and steel", "action": "Detailed waterfront", "u": 0.47589242, "v": 0.69827933}]}, {"key": "north", "group": "world", "view": "Northern approach", "title": "Beyond the campus", "body": "Look for the chain of open water beyond the commercial blocks. The roads at the edge of this study are incomplete.", "status": "Provisional city planning", "metres": 2190, "photo": "art.study-13", "pictures": ["art.study-73", "art.study-07"], "points": [{"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.39717945, "v": 0.19583704}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.30680502, "v": 0.52703889}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.49474178, "v": 0.47520767}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.30750251, "v": 0.75056217}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.57144817, "v": 0.34258122}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.71178196, "v": 0.46658492}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.48827831, "v": 0.75309048}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.52983836, "v": 0.47364841}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.42742306, "v": 0.34062143}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.32775845, "v": 0.23009101}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.65415114, "v": 0.44261825}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.47520959, "v": 0.53624021}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.3326637, "v": 0.56228968}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.40997717, "v": 0.59534392}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.41543562, "v": 0.55892302}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.27566438, "v": 0.70943069}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.29367968, "v": 0.65854259}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.42169612, "v": 0.29680106}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.42488128, "v": 0.28668307}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.41622306, "v": 0.34295661}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.42637877, "v": 0.32222513}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.33042626, "v": 0.44275212}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.40109886, "v": 0.13392857}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.34564429, "v": 0.30201349}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.31617443, "v": 0.19871243}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.36269703, "v": 0.19020926}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.29060434, "v": 0.46456217}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.443821, "v": 0.73629894}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.63050982, "v": 0.41549444}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.56563265, "v": 0.44814444}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.4955895, "v": 0.57500238}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.55943311, "v": 0.61497196}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.27209178, "v": 0.61363095}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.23013653, "v": 0.63436111}, {"n": 88, "name": "The Sage", "path": "atlas/building.hall", "picture": "art.study-04", "text": "High view of the three districts", "action": "Detailed waterfront", "u": 0.4111032, "v": 0.84849709}, {"n": 89, "name": "Tyne Bridge", "path": "atlas/landmark.tyne", "picture": "art.tyne-arch", "text": "Stone and steel", "action": "Detailed waterfront", "u": 0.30796575, "v": 0.8080045}]}, {"key": "earlier-frame", "group": "world", "view": "Earlier framing", "title": "The city in the earlier frame", "body": "This December study uses the same camera as the earlier city plan. Compare the two in the journal.", "status": "Provisional city planning", "metres": 2160, "photo": "art.study-14", "pictures": ["art.atlas-city-centre", "art.study-04"], "points": [{"n": 73, "name": "Fern Lake", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-65", "text": "Fern Lake and gardens", "action": "Read the district guide", "u": 0.37445509, "v": 0.09699506}, {"n": 32, "name": "Grand Bazaar", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-44", "text": "The Grand Bazaar at Manors", "action": "Read the district guide", "u": 0.28282546, "v": 0.48339722}, {"n": 31, "name": "Japantown Station", "path": "atlas/station-walk", "picture": "art.japan-01", "text": "Bridge hall", "action": "Open Station Walk", "u": 0.47337245, "v": 0.42292747}, {"n": 4, "name": "The Falls", "path": "atlas/building.twin-towers", "picture": "art.twin-towers", "text": "The Falls Towers", "action": "Detailed waterfront", "u": 0.28353264, "v": 0.74417438}, {"n": 26, "name": "Floating Village inn", "path": "encyclopedia/district.japantown/floating-village", "picture": "art.atlas-village", "text": "Floating Village", "action": "Read the district guide", "u": 0.55114421, "v": 0.2681966}, {"n": 82, "name": "The Stacks", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-26", "text": "The Stacks and eastern approaches", "action": "Read the district guide", "u": 0.69342708, "v": 0.41286759}, {"n": 79, "name": "Baltic", "path": "atlas/building.ironclad", "picture": "art.operations-mill", "text": "The mill, tower and river", "action": "Detailed waterfront", "u": 0.46681921, "v": 0.74712407}, {"n": 53, "name": "Station crossroads", "path": "atlas/station-walk", "picture": "art.study-36", "text": "The six crossings from the west", "action": "Open Station Walk", "u": 0.50895648, "v": 0.42110833}, {"n": 68, "name": "Wretham pond", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-72", "text": "Wretham pond", "action": "Read the district guide", "u": 0.40511875, "v": 0.26591019}, {"n": 75, "name": "Helix", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-64", "text": "Helix and the gardens", "action": "Read the district guide", "u": 0.30406991, "v": 0.13695802}, {"n": 35, "name": "Byker Bridge", "path": "encyclopedia/landmark.japantown-crossings/ouseburn", "picture": "art.study-25", "text": "Byker and the split valley levels", "action": "Read the article", "u": 0.63499583, "v": 0.38490648}, {"n": 28, "name": "Lantern Market", "path": "encyclopedia/district.japantown/lantern-market", "picture": "art.study-20", "text": "Lantern Market and the residential court", "action": "Read the district guide", "u": 0.45356898, "v": 0.4941321}, {"n": 61, "name": "Manors platform", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-51", "text": "Station bridge", "action": "Read the district guide", "u": 0.30904329, "v": 0.52452315}, {"n": 62, "name": "Jubilee homes", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-53", "text": "Jubilee garden", "action": "Read the district guide", "u": 0.38743056, "v": 0.56308642}, {"n": 63, "name": "Velvet approach", "path": "encyclopedia/district.little-earth/jubilee", "picture": "art.study-55", "text": "Velvet Quarter entrance", "action": "Read the district guide", "u": 0.39296481, "v": 0.52059537}, {"n": 64, "name": "All Saints", "path": "encyclopedia/district.falls/croft", "picture": "art.study-83", "text": "The viaduct and eastern infill", "action": "Read the district guide", "u": 0.25125231, "v": 0.69618765}, {"n": 65, "name": "Croft Stairs", "path": "encyclopedia/district.falls/croft", "picture": "art.study-85", "text": "Croft pedestrian approach", "action": "Read the district guide", "u": 0.26951782, "v": 0.63681821}, {"n": 66, "name": "Ash", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.39931227, "v": 0.21478642}, {"n": 67, "name": "Alder", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-69", "text": "Ash and Alder", "action": "Read the district guide", "u": 0.40254167, "v": 0.2029821}, {"n": 69, "name": "Wretham west", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-73", "text": "Water Court from above", "action": "Read the district guide", "u": 0.39376319, "v": 0.26863457}, {"n": 70, "name": "Coppice passage", "path": "encyclopedia/district.halcyon/wretham", "picture": "art.study-71", "text": "Coppice passage", "action": "Read the district guide", "u": 0.40405995, "v": 0.24444784}, {"n": 71, "name": "University clinic", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-60", "text": "City campus crescent", "action": "Read the district guide", "u": 0.30677477, "v": 0.38506265}, {"n": 72, "name": "Flight hall", "path": "encyclopedia/district.halcyon/fern-lake", "picture": "art.study-68", "text": "Flight hall apron", "action": "Read the district guide", "u": 0.37842894, "v": 0.02476852}, {"n": 74, "name": "Teaching hospital", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-61", "text": "Sheltered hospital entrance", "action": "Read the district guide", "u": 0.32220417, "v": 0.22086759}, {"n": 76, "name": "Canopy", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-76", "text": "Helix and Canopy", "action": "Read the district guide", "u": 0.292325, "v": 0.10034969}, {"n": 77, "name": "Harrison lab", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-63", "text": "Harrison Place botanical laboratory", "action": "Read the district guide", "u": 0.33949375, "v": 0.09042932}, {"n": 78, "name": "New Bridge roundabout", "path": "encyclopedia/district.halcyon/campus", "picture": "art.study-75", "text": "New Bridge Street and the A167", "action": "Read the district guide", "u": 0.26639977, "v": 0.41050772}, {"n": 80, "name": "Millennium Bridge", "path": "atlas/landmark.millennium", "picture": "art.two-crossings", "text": "Two crossings", "action": "Detailed waterfront", "u": 0.42174444, "v": 0.72753395}, {"n": 81, "name": "Watergate", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.61102616, "v": 0.35326204}, {"n": 83, "name": "Metro frontage", "path": "encyclopedia/building.japantown-station/metro", "picture": "art.study-27", "text": "Station and Metro cutting", "action": "Read the article", "u": 0.54524792, "v": 0.3913537}, {"n": 84, "name": "T Tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.47423194, "v": 0.53935463}, {"n": 85, "name": "Rounded tower", "path": "encyclopedia/district.japantown/station-quarter", "picture": "art.study-19", "text": "Waterfront towers and arcade", "action": "Read the district guide", "u": 0.53896227, "v": 0.5859858}, {"n": 86, "name": "Manors car park", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.24763009, "v": 0.5844213}, {"n": 87, "name": "Swan House", "path": "encyclopedia/district.little-earth/grand-bazaar", "picture": "art.study-57", "text": "Swan House and the layered approaches", "action": "Read the district guide", "u": 0.20509213, "v": 0.60860648}, {"n": 88, "name": "The Sage", "path": "atlas/building.hall", "picture": "art.study-04", "text": "High view of the three districts", "action": "Detailed waterfront", "u": 0.38857222, "v": 0.85843179}, {"n": 89, "name": "Tyne Bridge", "path": "atlas/landmark.tyne", "picture": "art.tyne-arch", "text": "Stone and steel", "action": "Detailed waterfront", "u": 0.28400231, "v": 0.81119043}]}];
 const atlasLevels=[
- ['Wider World','overview',['overview','region']],
+ ['City','overview',['overview','region','terrain','north','earlier-frame']],
  ['The Falls','building.twin-towers',[]],
- ['Japantown','japantown',['japantown','rail','station','streets']],
- ['Little Earth','little-earth',['little-earth','neighbours']]
+ ['Japantown','japantown',['japantown','rail','station','station-walk','streets']],
+ ['Little Earth','little-earth',['little-earth','neighbours']],['Halcyon','halcyon',['halcyon']]
 ];
 function atlasNav(key){
  return `<div class="level-links" role="navigation" aria-label="Atlas districts">${atlasLevels.map(([name,path,keys])=>`<a href="#atlas/${path}" ${(keys.length?keys.includes(key):key==='falls')?'aria-current="page"':''}>${name}</a>`).join('')}</div>`;
 }
 const creditLine=()=>`<details class="geo-credit"><summary>Geographical credits · Open Government Licence v3.0</summary>${$('.mapping')?.querySelector('p')?.outerHTML||''}</details>`;
+const walkStory='journal/journal.station-walk',lightStory='journal/journal.city-light';
+const districtRoutes={'district.japantown':'japantown','district.halcyon':'halcyon','district.little-earth':'little-earth','district.falls':'building.twin-towers'};
+const mappingLink='<a href="#mapping" class="mapping-jump">Mapping credits</a>';
+let planPosition;
 function planningPage(plan){
- const m=heroArt(plan.photo),pics=plan.pictures.map(heroArt);
+ const m=heroArt(plan.photo),pics=plan.pictures.map(heroArt),street=plan.key==='station-walk';
  galleryList=distinct([m,...pics,...plan.points.map(p=>heroArt(p.picture))]);
+ const district={north:'district.halcyon',earth:'district.little-earth',japan:'district.japantown'}[plan.group];
+ const links=plans.filter(p=>p.group===plan.group).map(p=>`<a href="#atlas/${p.key}" ${p===plan?'aria-current="page"':''}>${p.view}</a>`).join('');
  return `<article class="shell page chart plan-page">
- ${sectionHead('World atlas',link('atlas/city.emberfall','All 14 districts'))}
+ ${sectionHead('World atlas',street?'<a class="return-city" href="#atlas/overview">← Back to city</a>':link('atlas/city.emberfall','All 14 districts'))}
  ${atlasNav(plan.key)}
- <div class="plan-tabs">${plans.filter(p=>p.group===plan.group).map(p=>`<a href="#atlas/${p.key}" ${p===plan?'aria-current="page"':''}>${esc(p.view)}</a>`).join('')}
- ${plan.group==="japan"?link("encyclopedia/building.japantown-station","Station guide")+link("encyclopedia/landmark.japantown-crossings","Crossings A–D"):""}<a href="#atlas/building.twin-towers">Detailed waterfront ${icon('diagonal')}</a></div>
- <div class="map-grid">
- <div class="plan-panel"><div class="map-window plan-window" tabindex="0" role="region" aria-label="Planning map. Arrow keys pan, plus and minus zoom, Home resets.">
- <div class="plan-layer">${picture(m,false,true)}</div></div>
- <div id="plan-current"></div><div class="map-notes"><span class="note">North ↑ · ${plan.metres.toLocaleString('en-GB')} model metres across</span>
- <div class="scale"><button id="less" aria-label="Zoom out">−</button><output id="scale">100%</output><button id="detail" aria-label="Zoom in">+</button><button id="fit">Fit map</button></div>
+ <div class="plan-tabs">${links}${plan.group==='world'?'<a href="#atlas/station-walk">Station Walk ↗</a>':link('atlas/overview','City overview')}</div>
+ <div class="map-grid"><div class="plan-panel">
+ <div class="map-mat"><div class="map-window plan-window" tabindex="0" role="region" aria-label="Planning map. Use arrows to pan, plus and minus to zoom and Home to fit.">
+ <div class="plan-layer"><img width="${window.EmberfallUI.dimensions[m.slug][0]}" height="${window.EmberfallUI.dimensions[m.slug][1]}" src="${file(m,true)}" alt="${esc(m.alt)}" fetchpriority="high"></div></div></div>
+ <div class="map-notes"><button id="labels" aria-pressed="true">Labels on</button>
+ <span class="note">N ↑ · ${plan.metres.toLocaleString('en-GB')} m across</span>
+ <div class="scale"><button id="less" aria-label="Zoom out">−</button><output id="scale">100%</output><button id="detail" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
  <button class="round" data-show="${m.id}" aria-label="Expand clean overhead">${icon('expand')}</button></div>
- <p class="note">${esc(plan.status)} · 21 December 2026. Pins locate planning features. Zoom in or choose a place to see more.</p></div>
+ <div id="plan-current"></div>
+ <p class="note">${plan.status} · December 2026. Grid north is up. Markers locate features in the model. Entrances, routes and boundaries may change. Zoom for detail. ${mappingLink}</p></div>
  <aside class="plan-reader">${eyebrow(plan.status)}<h1>${esc(plan.title)}</h1><p>${esc(plan.body)}</p>
- <label for="plan-choice">Find a place</label><select id="plan-choice">${plan.points.map(p=>`<option value="${p.n}">${number(p.n)} · ${esc(p.name)}</option>`).join('')}</select>
+ <a class="cta" href="#${street?walkStory:plan.group==='world'||plan.group==='japan'?'atlas/station-walk':articlePath(district)}">${street?'Follow the street':plan.group==='world'||plan.group==='japan'?'Explore Station Walk':'Read the district guide'} ↗</a>
+ <label for="plan-choice">Find a place</label><select id="plan-choice">${plan.points.map(p=>`<option value="${p.n}">${esc(p.name)}</option>`).join('')}</select>
  <div id="plan-detail" aria-live="polite"></div></aside></div>
- <details class="all-places" id="all-places"><summary>All places in this view · ${plan.points.length}</summary><div class="plan-key" aria-label="All registered places in this view">${plan.points.map(p=>`<button data-place="${p.n}">${number(p.n)} · ${esc(p.name)}</button>`).join('')}</div>
- </details><div class="section-head"><h2>From another angle</h2></div>
- <div class="plan-views">${pics.map(p=>`<figure><button data-show="${p.id}">${picture(p,true)}</button><figcaption>${esc(p.title)} · ${esc(p.source)}</figcaption></figure>`).join('')}</div>
+ <details class="all-places" id="all-places"><summary>All places in this view · ${plan.points.length}</summary><div class="plan-key">${plan.points.map(p=>`<button data-place="${p.n}">${esc(p.name)}</button>`).join('')}</div></details>
+ <div class="reader-links">${district?link(articlePath(district),placeName(district)):link(lightStory,'The city in a different light')}${link(walkStory,'From the station to the crossroads')}${link('atlas/building.twin-towers','Detailed waterfront')}${link('encyclopedia/building.japantown-station','Station guide')}${link('encyclopedia/landmark.japantown-crossings','Crossings A–D')}</div>
+ <div class="section-head"><h2>From another angle</h2></div><div class="plan-views">${pics.map(p=>`<figure><button data-show="${p.id}">${picture(p,true)}</button><figcaption>${esc(p.title)} · ${esc(p.source)} · ${mappingLink}</figcaption></figure>`).join('')}</div>
  <div class="reader-links">${link('atlas/walk','Developer Edition · Walking tests')}${link('atlas/streets','Lantern Market · Architecture')}${link('encyclopedia/district.little-earth/grand-bazaar','Grand Bazaar at Manors')}</div>
  ${creditLine()}</article>`;
 }
-let planPosition;
 function bindPlan(plan,saved){
- const layer=$('.plan-layer'),box=layer.parentElement,choice=$('#plan-choice');
- let active=saved?.n||plan.points[0].n;
+ const layer=$('.plan-layer'),box=layer.parentElement,choice=$('#plan-choice'),image=layer.querySelector('img'),photo=heroArt(plan.photo);
+ const street=plan.key==='station-walk',ratio=+image.getAttribute('width')/+image.getAttribute('height');
+ let active=saved?.n||plan.points[0].n,labels=saved?.labels??true;
  const markers=plan.points.map(p=>{
-   const b=document.createElement('button');
-   b.type='button';b.className='pin';b.textContent=number(p.n);
-   b.setAttribute('aria-label',number(p.n)+' · '+p.name);
-   b.title=p.name;b.dataset.planPin=p.n;
-   b.style.left=p.u*100+'%';b.style.top=p.v*100+'%';
-   b.onclick=()=>select(p.n,false);
-   layer.append(b);
-   return {b,p};
+  const b=document.createElement('button'),tag=document.createElement('span');
+  b.type='button';b.className='pin';b.setAttribute('aria-label',p.name);b.title=p.name;b.dataset.planPin=p.n;
+  tag.textContent=p.name;b.append(tag);b.style.left=p.u*100+'%';b.style.top=p.v*100+'%';
+  b.onclick=()=>select(p.n,false);layer.append(b);return {b,p,tag};
  });
- function arrange(){
-   const used=[],width=layer.clientWidth,height=layer.clientHeight;
-   const limit=width<500?4:controls.value()<1.3?7:Infinity;
-   for(const {b,p} of [...markers].sort((a,b)=>Number(b.p.n===active)-Number(a.p.n===active))){
-     const x=p.u*width,y=p.v*height;
-     b.hidden=p.n!==active&&(used.length>=limit||used.some(([u,v])=>Math.hypot(x-u,y-v)<46));
-     b.setAttribute('aria-pressed',String(p.n===active));
-     if(!b.hidden)used.push([x,y]);
-   }
- }
- const image=layer.querySelector('img');
- box.style.aspectRatio=image.getAttribute('width')+'/'+image.getAttribute('height');
  const controls=mapControls(layer,arrange);
- function select(n,centre){
-   active=n;
-   const p=plan.points.find(t=>t.n===n);
-   choice.value=String(n);
-   document.getElementById('plan-current').textContent=number(n)+' · '+p.name;
-   const shot=heroArt(p.picture);
-   $('#plan-detail').innerHTML=`<h2>${esc(p.name)}</h2>${shot?`<button data-show="${shot.id}">${picture(shot,true)}</button>`:''}
-   <p>${esc(p.text)}</p>${link(p.path,p.action)}`;
-   for(const b of document.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(+b.dataset.place===n));
-   arrange();
-   if(centre){box.scrollLeft=p.u*layer.offsetWidth-box.clientWidth/2;box.scrollTop=p.v*layer.offsetHeight-box.clientHeight/2}
+ function arrange(){
+  const w=layer.clientWidth,h=layer.clientHeight,used=[],scale=controls.value();
+  const limit=scale<1.25?(street?2:w<480?4:7):scale<2?13:Infinity;
+  const priority=m=>m.p.n===active?-1:0;
+  for(const {b,p,tag} of [...markers].sort((a,b)=>priority(a)-priority(b))){
+   b.setAttribute('aria-pressed',String(p.n===active));
+   b.hidden=!labels||used.length>=limit;
+   if(b.hidden)continue;
+   const x=p.u*w,y=p.v*h,tw=tag.offsetWidth,th=tag.offsetHeight;
+   const up=[-tw/2,-th-14],down=[-tw/2,14],east=[10,-th/2],west=[-tw-10,-th/2];
+   const offsets=street&&p.n===31?[up,west,down]:street&&p.n===53?[down,east,up]:x>w/2?[east,down,up,west]:[west,up,down,east];
+   let placed=false;
+   for(let [dx,dy] of offsets){
+    dx=Math.min(w-x-tw-2,Math.max(2-x,dx));
+    if(y+dy<1||y+dy+th>h-1||(dy===-th/2&&dx<10&&dx+tw>-10))continue;
+    const l=Math.min(x-9,x+dx),r=Math.max(x+9,x+dx+tw),t=Math.min(y-9,y+dy),bottom=Math.max(y+9,y+dy+th);
+    if(used.some(q=>l<q.r+3&&r>q.l-3&&t<q.bottom+3&&bottom>q.t-3))continue;
+    tag.style.left='calc(50% + '+dx+'px)';tag.style.top='calc(50% + '+dy+'px)';
+    used.push({l,r,t,bottom});placed=true;break;
+   }
+   b.hidden=!placed;
+  }
+  $('#labels').textContent=labels?'Labels on':'Labels off';$('#labels').setAttribute('aria-pressed',String(labels));
+  if((w*devicePixelRatio>900||scale>1)&&!image.dataset.full){image.dataset.full='1';image.src=file(photo)}
  }
+ function select(n,centre){
+  const p=plan.points.find(t=>t.n===n)||plan.points[0];active=p.n;choice.value=String(active);
+  const shot=heroArt(p.picture);
+  $('#plan-current').innerHTML=`<strong>${esc(p.name)}</strong> ${link(p.path,p.action)}`;
+  $('#plan-detail').innerHTML=`<h2>${esc(p.name)}</h2><button data-show="${shot.id}">${picture(shot,true)}</button><p>${esc(p.text)}</p>${link(p.path,p.action)}`;
+  for(const b of document.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(+b.dataset.place===active));
+  arrange();
+  if(centre)box.scrollTo(p.u*layer.clientWidth-box.clientWidth/2,p.v*layer.clientHeight-box.clientHeight/2);
+ }
+ $('#labels').onclick=()=>{labels=!labels;arrange()};
  choice.onchange=()=>select(+choice.value,true);
  for(const b of document.querySelectorAll('[data-place]'))b.onclick=()=>{select(+b.dataset.place,true);$('.map-grid').scrollIntoView({block:'start'})};
  $('#detail').onclick=()=>controls.zoom(controls.value()*1.45);
  $('#less').onclick=()=>controls.zoom(controls.value()/1.45);
  $('#fit').onclick=()=>{controls.zoom(1);box.scrollTo(0,0)};
- planPosition=()=>({n:active,x:box.scrollLeft,y:box.scrollTop,scale:controls.value()});
- select(active,false);
- if(saved){controls.zoom(saved.scale);box.scrollTo(saved.x,saved.y)}
- mapObserver=new ResizeObserver(arrange);mapObserver.observe(layer);
+ planPosition=()=>({n:active,labels,x:box.scrollLeft,y:box.scrollTop,scale:controls.value(),u:(box.scrollLeft+box.clientWidth/2)/layer.clientWidth,v:(box.scrollTop+box.clientHeight/2)/layer.clientHeight});
+ function fit(state){
+  const w=Math.min(box.parentElement.clientWidth,Math.max(230,innerHeight*.68)*ratio);
+  box.style.width=w+'px';box.style.height=w/ratio+'px';
+  controls.zoom(state?.scale||1);
+  if(state)box.scrollTo(state.u*layer.clientWidth-box.clientWidth/2,state.v*layer.clientHeight-box.clientHeight/2);
+ }
+ fit(saved);select(active,false);
+ mapObserver=new ResizeObserver(()=>fit(planPosition()));mapObserver.observe(box.parentElement);
+ const onResize=()=>fit(planPosition());
+ window.addEventListener('resize',onResize);
+ const observer=mapObserver,stop=observer.disconnect.bind(observer);
+ observer.disconnect=()=>{window.removeEventListener('resize',onResize);stop()};
 }
 
 
@@ -1133,7 +412,7 @@ function studyAtlas(study){
  ${atlasNav(study.key)}<nav class="study-nav" aria-label="Atlas studies">${atlasStudies.map(t=>`<a href="#atlas/${t.key}" ${t===study?'aria-current="page"':''}>${esc(t.label)}</a>`).join('')}</nav>
  <div class="study-layout"><div>${plate(m)}</div><aside>${eyebrow(study.label)}<h1>${esc(study.title)}</h1><p>${esc(study.text)}</p>
  ${study.links.map(([path,name])=>link(path,name)).join('')}</aside></div>
- <div class="planning-note"><h2>Neighbourhoods in planning</h2><p>In Little Earth, the Grand Bazaar brings shopping streets together around a covered hall. The separate Manors planning preview shows its position beside the railway.</p>
+ <div class="planning-note"><h2>Neighbourhoods in planning</h2><p>In Little Earth, the Grand Bazaar brings shopping streets together around a covered hall. The later city study shows the streets between the station, the river and Halcyon’s gardens.</p>
  <div class="reader-links">${link('encyclopedia/district.little-earth/grand-bazaar','Little Earth · Grand Bazaar')}${link('atlas/city.emberfall','Browse the city plan')}</div></div></article>`;
 }
 
@@ -1518,6 +797,8 @@ const readingIndex=[];
 const readingTargets=new Map();
 const titlesByKind={district:'District',building:'Building',landmark:'Landmark',space:'Public space',corporation:'Corporation',city:'City',world:'Geography'};
 const districtFeatures={
+ 'district.halcyon':[["campus", "From the crescent to the laboratories", "At New Bridge Street the A167 passes beneath a planted roundabout. Follow the curve of the old university towards the sheltered hospital entrance. At Harrison Place a laboratory window brings the planting right up to the pavement. The stepped gardens of Helix and Canopy rise beyond it. These buildings belong to a study of the district. Their operators remain unconfirmed.", ["study-60", "study-75", "study-61", "study-62", "study-63", "study-64", "study-76"]],["fern-lake", "Fern Lake and the Air Garden", "At Fern Lake the glasshouse stands between two ways through the gardens. The direct walk measures about 58 metres in the model. The longer path winds for 196 metres. Beyond the winter garden, the flight hall opens onto an apron planned for medical dispatch. Flight operations and queues remain untested.", ["study-65", "study-66", "study-67", "study-68"]],["wretham", "Ash, Alder and Wretham Water Court", "The four and eight storeys of Ash and Alder frame a narrow passage towards Helix. Beyond Coppice, the brick openings set the spacing of new windows. A shared potting room looks onto Wretham pond. Look through the glass for the tending arm beside the plants.", ["study-69", "study-70", "study-71", "study-72", "study-74", "study-73"]]],
+ 'district.falls':[["croft", "Croft Stairs and the arch yards", "At All Saints the churchyard sits above the road. Croft Stairs thread down the bank beside the viaduct. The earlier study left a bare edge below the arches. The later view shows how a series of smaller yards can occupy that space.", ["study-83", "study-85", "study-84", "study-86", "study-87"]]],
   "building.japantown-station": [
     [
       "forecourt",
@@ -1540,7 +821,7 @@ const districtFeatures={
     [
       "station-walk",
       "From the roof garden to Station Walk",
-      "The garden adds another public level above the cutting. From the forecourt, Station Walk heads towards Japantown Crossing and the commercial Skywalk. The overhead plan shows how little space separates the approaches from the shops.",
+      "The garden adds another public level above the cutting. From the forecourt, Station Walk leads to the six marked crossings and an elevated shopping gallery. The overhead plan shows how little space separates the approaches from the shops.",
       [
         "japan-08",
         "japan-07",
@@ -1609,27 +890,20 @@ const districtFeatures={
 ,
  'district.japantown':[
  [
-  "station-quarter",
-  "Between the station and the valley",
-  "From Station Walk the commercial blocks lead towards Japantown Crossing. Behind the shops, the proposed Metro bends towards the Ouseburn. Farther north the roads stop at the rim above the Floating Village. These planning views show how the routes fit together before detailed architecture or playable streets are built.",
-  [
-    "japan-07",
-    "japan-16"
-  ]
-],
- ['northern-estates','From the river to the Northern Estates','Japanese comes first in station announcements, followed by English. Both languages appear on shopfronts. Long-established British communities live alongside a predominantly Japanese population. The Northern Estates offer privacy, while neighbours in the central megabuildings share communal floors. Stacked homes look down the Ouseburn hillside.',['atlas-terraces','atlas-central','atlas-rail-cutting','plan-ouseburn','landing-plan']],
- ['floating-village','Floating Village','Small hovering boats carry traders and deliveries between moorings in the Floating Village markets. Some boats show years of patching. From the water, the tall buildings behind the basin are useful landmarks.',['atlas-village','plan-v03','plan-district1']],
- ['lantern-market','Lantern Market','The city built the dark housing blocks. The people who live above the galleries made the market. A ramen cook, a tea and coffee seller and a trader grilling yakitori over charcoal have each made a small stretch of frontage their own. Follow the light from the counters to a court with a tree and a handful of tables.',['market-street','market-approach','market-traders','market-court','atlas-market-court','atlas-market-lane','plan-lanternwest']],
+  "station-quarter", "From the station to the valley", "The bridge hall takes pedestrians across the tracks and out beneath the station canopy. Six crossings meet on the retail street. A public stair leads up to a second line of shops. The road junction is separate from The Crossing. Follow the railway east and the valley opens beyond the buildings.", ["study-18", "japan-01", "japan-04", "study-31", "study-37", "study-38"]],["quay-lane", "The Ouseburn and Quay Lane", "The viaducts cross the valley at different heights. In the Byker study the road runs for about 434 metres. Closer to the waterfront the change is small enough to miss from above. Compare the two views of the repaired footway at Quay Lane. Vehicle access to the garages remains on Lower Lane.", ["study-23", "study-25", "study-28", "study-29", "study-16"]],
+ ['northern-estates','From the river to the Northern Estates','Japanese comes first in station announcements, followed by English. Both languages appear on shopfronts. Long-established British communities live alongside a predominantly Japanese population. The Northern Estates offer privacy, while neighbours in the central megabuildings share communal floors. Stacked homes look down the Ouseburn hillside.',["atlas-terraces", "study-26", "atlas-central", "plan-ouseburn", "landing-plan"]],
+ ['floating-village','Floating Village','Small hovering boats carry traders and deliveries between moorings in the Floating Village markets. Some boats show years of patching. From the water, the tall buildings behind the basin are useful landmarks.',["atlas-village", "plan-v03", "plan-district1"]],
+ ['lantern-market','Lantern Market','The waterfront arcade faces the Tyne. Inland, the galleries close around Lantern Market. The city built the dark housing blocks. The people who live above the galleries made the market. A ramen cook, a tea and coffee seller and a trader grilling yakitori over charcoal have each made a small stretch of frontage their own. Follow the light from the counters to a court with a tree and a handful of tables.',['study-19','study-20','market-street','market-approach','market-traders','market-court','atlas-market-court','atlas-market-lane','plan-lanternwest']],
  ['velvet-quarter','Velvet Quarter','Long after the research offices close, repair shops, inns and bathhouses draw people across Japantown. In the Velvet Quarter, late food counters and bars share the evening trade with clubs and adult venues. The nightlife strip reaches just into the eastern edge of Little Earth.',['atlas-velvet']]],
  'district.little-earth':[
- ['grand-bazaar','Grand Bazaar','The market wraps around a large central hall in a roughly circular enclosure. Inside, walkways thread between stalls. Neighbours come early for everyday necessities and stay to catch up with friends. Visitors arrive from across Emberfall. The selected site at Manors lies between the railway and the A167(M) approaches. The 91 × 65 m market runs roughly north–south, with service access from Trafalgar Street and Argyle Street. The roundabout is a separate feature. This planning preview has yet to join the wider model.',['atlas-bazaar','atlas-little-earth','atlas-swan-house','atlas-manors']],
- ['rooftops','Above the railway','Outside stairs and walkways reach rooftop homes above busy roads and the railway. North East families live alongside neighbours with roots across Asia, Africa, Latin America, the Middle East and southern and eastern Europe. Several traditions can share a single building. Money is tight upstairs even when the shop below does a brisk trade.',[]]]
+["grand-bazaar", "Grand Bazaar", "Look beside the curve of the road at Manors. The market roof fills the ground between the railway and the A167(M) approaches. The roundabout is a separate structure. The selected 91 × 65 metre proposal gave the market its site. In a later study the trading bays rise through four levels. Follow the stairs between stalls and look back into the open hall from the upper gallery.", ["study-44", "study-45", "study-46", "study-47", "atlas-little-earth", "study-57"]],["jubilee", "Across the tracks to Jubilee", "From the station bridge you can see how closely the homes follow the railway. At Jubilee the front doors and workshops face shared gardens. On the Japantown side a vaulted entrance turns the street towards the Velvet Quarter.", ["study-51", "study-52", "study-53", "study-54", "study-55", "study-56"]],
+ ['rooftops','Above the railway','Outside stairs and walkways reach rooftop homes above busy roads and the railway. North East families live alongside neighbours with roots across Asia, Africa, Latin America, the Middle East and southern and eastern Europe. Several traditions can share a single building. Money is tight upstairs even when the shop below does a brisk trade.',["study-48", "study-49", "study-50"]]]
 };
 // A reading destination can have many contextual tags, but only one shelf.
 // Atlas sites and media records keep their independent identifiers.
 const shelves=[
  ['World & Districts','The region, the city plan and its neighbourhoods','art.plan-district1',
-  ['world.main','city.emberfall','district.falls','district.japantown','district.little-earth']],
+  ['world.main','city.emberfall','district.falls','district.japantown','district.little-earth','district.halcyon']],
  ['Architecture & Landmarks','Towers, waterfront walks, bridges and gardens','art.twin-towers',
   ['building.twin-towers','building.japantown-station','landmark.japantown-crossings','building.ironclad','building.hall','space.landing','space.quayside','building.commercial','building.mori','building.river-gate','building.court','building.koi','building.advertising','landmark.high-level','landmark.millennium','landmark.swing','landmark.tyne','landmark.viaduct']],
  ['Vehicles & Transport','The Heritage Coupe and travel by road and rail','art.coupe-eight-front',
@@ -1709,7 +983,12 @@ function browseRows(list){
 function addReading(path,title,context,summary,owner='',aliases=[],more='',image=''){
  const key=path.replace(/^encyclopedia\//,'');
  const routeAliases={
- 'district.little-earth/grand-bazaar':['Manors','Manors market','covered hall'],
+ 'district.halcyon/wretham':['Wretham','water court','Coppice','Ash and Alder'],
+ 'district.halcyon/fern-lake':['garden','gardens','Air Garden','Fern Lake'],
+ 'district.halcyon/campus':['Helix','clinical court','Harrison'],
+ 'district.japantown/station-quarter':['station street','crossroads','upper shops','station walk'],
+ 'district.little-earth/jubilee':['Jubilee','Velvet entrance'],
+ 'district.little-earth/grand-bazaar':['Manors','Manors market','covered hall','bazaar'],
  'district.japantown/floating-village':['floating village markets','floating markets','mooring traders'],
  'corporation.vireon/transit':['hover-rail','hover rail'],
  'corporation.meridian/play':['VR entertainment'],
@@ -1765,7 +1044,7 @@ guide.forEach((s,i)=>addReading('world-story/'+(i+1),s.title,'World & Story · C
 for(const p of plans)addReading('atlas/'+p.key,p.title,'Atlas · '+p.view,p.body,'',[],p.points.map(x=>x.name).join(' '));
 for(const study of atlasStudies)addReading("atlas/"+study.key,study.title,"Atlas · "+study.label,study.text);
 for(const [path,title] of Object.entries(pages))addReading(path,title,'Page',profiles[path]?.body.join(' ')||'');
-for(const j of journal)addReading('journal/'+j.id,j.title,'Journal · '+date(j.date),j.body.join(' '));
+for(const j of journal)addReading('journal/'+j.id,j.title,'Journal · '+date(j.date),j.body.join(' '),j.id==='journal.station-walk'?'building.japantown-station':'',j.id==='journal.station-walk'?['station street','upper shops','crossroads','Station Walk']:[]);
 for(const m of media){
  const id=destination(m.entry);
  addReading('gallery/'+id+'/'+m.id,m.title,'Gallery · '+placeName(id)+' · '+badge(m),m.alt);
@@ -1791,6 +1070,7 @@ function findReading(query,allowed=null){
     !/^(a|an|and|about|are|as|at|be|but|by|can|could|did|do|does|for|from|how|if|in|is|it|just|me|my|of|on|or|out|someone|the|their|there|this|to|was|what|where|who|why|with|would|you|your)$/.test(w)));
  function score(t){
    const keys=t.keys;
+   if(t.path===walkStory&&['stationstreet','crossroads','uppershops','stationwalk'].includes(q))return 145;
    if(t.path.split('/').length===3 && keys.includes(q))return 128;
    if(t.owner==='technology.transport'&&['electrictrain','hovertrain'].includes(q)&&t.name.replace(/^the/,'')===q.replace(/^the/,''))return 135;
    if(['cops','police'].includes(q)&&t.path==='encyclopedia/culture.police')return 140;
@@ -2160,7 +1440,7 @@ function feature(key,title,body,images,extra=''){
  return `<section id="section-${key}" class="landmark-part feature${m?' illustrated':''}" tabindex="-1"><div>
  ${eyebrow(key==='operations-compound'?'Ironclad Headquarters':'District study')}<h2>${esc(title)}</h2><p>${esc(body)}</p>${extra}</div>
  ${m?`<div><figure><button data-show="${m.id}" aria-label="Expand ${esc(m.title)}">${picture(m)}<i>${icon('expand')}</i></button>
- <figcaption>${esc(m.title)} · ${credit(m)} · ${humanDate(m)}</figcaption></figure>
+ <figcaption>${esc(m.title)} · ${credit(m)} · ${humanDate(m)} ${isStudy(m)?mappingLink:''}</figcaption></figure>
  <div class="strip">${images.slice(1).map(x=>`<button data-show="${x.id}" aria-label="Expand ${esc(x.title)}">${picture(x,true)}<span>${esc(x.title)}</span></button>`).join('')}</div></div>`:''}</section>`;
 }
 function districtPage(e,atlasMode){
@@ -2185,12 +1465,12 @@ function districtPage(e,atlasMode){
    <div class="place-lead ${m?'':'textual'}"><article>${eyebrow('District  /  '+facts(id).status)}
    <h1>${esc(e.title)}</h1><p>${readText(e.summary,id)}</p>
    <div class="reader-links">${features.map(([key,title])=>link(profilePath(id,key),title)).join('')}${contentsFor(id)}</div>
-   ${id==='district.japantown'?link('atlas/japantown','Whole district map'):id==='district.little-earth'?link('atlas/little-earth','Manors planning preview'):''}
+   ${districtRoutes[id]?link('atlas/'+districtRoutes[id],'District map')+link('gallery/'+id,'Full gallery')+link(id==='district.japantown'?walkStory:lightStory,id==='district.japantown'?'From the station to the crossroads':'The city in a different light'):''}
    ${target?link('atlas/'+target,'Find landmarks on the waterfront'):link('atlas/city.emberfall','Explore the city plan')}
    </article>${m?plate(m):''}</div>
    ${topic(id)}
    ${nestedSections(id)}
-   ${features.map(([key,title,body,pics])=>feature(key,title,body,pics.map(p=>heroArt('art.'+p)),key==='station-quarter'?crosslinks(['building.japantown-station','landmark.japantown-crossings','technology.transport']):key==='floating-village'?link('encyclopedia/landmark.japantown-crossings/village','The two village approaches'):key==='northern-estates'?crosslinks(['corporation.kensei','economy.income']):key==='grand-bazaar'?link('atlas/little-earth','Locate the Grand Bazaar')+link('encyclopedia/district.japantown/velvet-quarter','On the eastern edge'):key==='velvet-quarter'?crosslinks(['district.little-earth']):'')).join('')}
+   ${features.map(([key,title,body,pics])=>feature(key,title,body,pics.map(p=>heroArt('art.'+p)),key==='wretham'?link(lightStory,'Compare the earlier courtyard'):key==='station-quarter'?link(walkStory,'Walk the street in twelve views')+crosslinks(['building.japantown-station','landmark.japantown-crossings','technology.transport']):key==='floating-village'?link('encyclopedia/landmark.japantown-crossings/village','The two village approaches'):key==='northern-estates'?crosslinks(['corporation.kensei','economy.income']):key==='grand-bazaar'?link('atlas/little-earth','Locate the Grand Bazaar')+link('encyclopedia/district.japantown/velvet-quarter','On the eastern edge'):key==='velvet-quarter'?crosslinks(['district.little-earth']):'')).join('')}
    ${id==='district.falls'?`<div class="prose"><h2>Across the two banks</h2><p>From the roof garden of The Falls Towers, the skybridge marks the route over the road. Follow the terraces down towards the river and look across to Baltic Mill. The workshops behind it are easiest to see from above.</p>${link('encyclopedia/building.twin-towers','The Falls Towers')}${link('encyclopedia/building.hall','Concord Headquarters')}${link('encyclopedia/building.ironclad/operations-compound','Across to the compound')}</div>`:''}
    ${list.length?`<div class="group-menu">${groups.map(([t,a],i)=>a.length?`<button data-group="${i}">${esc(t)} · ${a.length}</button>`:'').join('')}</div>`:''}
    ${groups.map(([title,items],i)=>items.length?`<section class="area-group" id="group-${i}" tabindex="-1">${sectionHead(title)}${cardGrid(items.sort(nameOrder))}</section>`:'').join('')}
@@ -2206,7 +1486,7 @@ function overview(e,atlasMode){
   ${city?`<p class="note">Fourteen districts are named in the city plan. The Falls and Japantown have the most detailed architectural studies. District studies show proposals alongside the built waterfront.</p>
   ${cardGrid(districts.filter(d=>!parentOf.has(d.id)),atlasMode?'atlas':'encyclopedia')}
   <div class="reader-links">${contentsFor(e.id)}</div>${nestedSections(e.id)}`:
-  `<div class="place-lead">${plate(heroArt('art.atlas-tyne-region'))}<div><h2>Beyond the Tyne</h2><p>Rail towns, a Tynemouth-inspired coast, moorland, a possible second city inspired by Durham and the hazardous land towards London are ideas for the wider world.</p><p>The overhead shows the current planning terrain on both sides of the Tyne. Ideas farther afield remain open.</p>${link('atlas/city.emberfall','Explore all 14 city districts')}</div></div>`}</article>`;
+  `<div class="place-lead">${plate(heroArt('art.study-12'))}<div><h2>Beyond the Tyne</h2><p>Rail towns, a Tynemouth-inspired coast, moorland, a possible second city inspired by Durham and the hazardous land towards London are ideas for the wider world.</p><p>The overhead shows the current planning terrain on both sides of the Tyne. Ideas farther afield remain open.</p>${link('atlas/city.emberfall','Explore all 14 city districts')}</div></div>`}</article>`;
 }
 function thumbnails(id,limit=4){
  const list=shots(id);
@@ -2236,7 +1516,7 @@ function landmarkSections(id,g){
     return `<section class="landmark-part${m?' illustrated':''}" id="section-${key}" tabindex="-1">
       <div><h2>${esc(title)}</h2><p>${readText(body,id+'/'+key)}</p></div>
       ${m?`<figure><button data-show="${m.id}" aria-label="Expand ${esc(m.title)}">${picture(m)}<i>${icon('expand')}</i></button>
-        <figcaption>${esc(m.title)} · ${badge(m)} · ${humanDate(m)}</figcaption></figure>`:''}
+        <figcaption>${esc(m.title)} · ${badge(m)} · ${humanDate(m)} ${isStudy(m)?mappingLink:''}</figcaption></figure>`:''}
     </section>`;
   };
   const pair=g.pairs[0];
@@ -2288,7 +1568,7 @@ function encyclopedia(id){
   ${topic(id)}
   ${g?landmarkContents(id,g):''}
   ${sectionsByParent[id]?`<div class="reader-links">${contentsFor(id)}</div>`:''}
-  ${routeStudy(id)}${id==='technology.transport'?trainStudies():''}
+  ${routeStudy(id)}${['technology.transport','building.japantown-station','landmark.japantown-crossings'].includes(id)?'<div class="reader-links">'+link(walkStory,'From the station to the crossroads')+link('atlas/station-walk','Street map')+'</div>':''}${id==='technology.transport'?trainStudies():''}
   ${id==='landmark.high-level'?link('encyclopedia/technology.transport','Getting Around · Public transport'):''}
   ${game?runtimeNote():''}
   ${g?landmarkSections(id,g):''}${nestedSections(id)}
@@ -2299,7 +1579,7 @@ function encyclopedia(id){
 
 const empty='<p class="note">No matches. Try another word or a broader selection.</p>';
 function plate(m){
-  return `<figure><button data-show="${m.id}">${picture(m)}</button><figcaption>${m.entry===coupeId||m.slug.startsWith('japan-')?esc(m.title)+' · ':''}${credit(m)} · ${m.kind==='concept'?'Reference recorded ':''}${date(m.date)}</figcaption></figure>`;
+  return `<figure><button data-show="${m.id}">${picture(m)}</button><figcaption>${m.entry===coupeId||m.slug.startsWith('japan-')?esc(m.title)+' · ':''}${credit(m)} · ${m.kind==='concept'?'Reference recorded ':''}${date(m.date)} ${isStudy(m)?mappingLink:''}</figcaption></figure>`;
 }
 function comparison(c,i,inGallery=false){
   const left=heroArt(c.left),right=heroArt(c.right);
@@ -2343,8 +1623,8 @@ function gallery(id){
     <div class="gallery">${tiles()}</div></div>`;
 }
 function tiles(){
-  return galleryList.map(m=>`<button data-show="${m.id}"><div class="crop">${picture(m,true)}<i>${icon('expand')}</i></div>
-    <strong>${esc(m.title)}</strong><small>${credit(m)} · ${m.kind==='concept'?'Reference recorded ':''}${date(m.date)}</small></button>`).join('')||empty;
+  return galleryList.map(m=>`<div class="gallery-unit"><button data-show="${m.id}"><div class="crop">${picture(m,true)}<i>${icon('expand')}</i></div>
+    <strong>${esc(m.title)}</strong><small>${credit(m)} · ${m.kind==='concept'?'Reference recorded ':''}${date(m.date)}</small></button>${isStudy(m)?mappingLink:''}</div>`).join('')||empty;
 }
 function bindArchive(){
   if($('#pair'))$('#pair').onchange=e=>{
@@ -2374,7 +1654,7 @@ function showMedia(id){
   const action=document.activeElement?.dataset.action;
   openDialog(`${m.kind==='video'?`<video src="media/${m.slug}.mp4" poster="${file(m)}" controls preload="metadata" aria-label="${esc(m.alt)}"></video>`:picture(m,false,true)}
     <div class="modal-caption"><div aria-live="polite"><h2 id="modal-title">${esc(m.title)}</h2>
-    <small>${credit(m)} · ${m.kind==='concept'?'Reference recorded ':''}${date(m.date)}${m.kind==='screenshot'?' · Inspection camera':''}</small></div><div class="controller">${pair('media')}</div></div>
+    <small>${credit(m)} · ${m.kind==='concept'?'Reference recorded ':''}${date(m.date)}${m.kind==='screenshot'?' · Inspection camera':''} ${isStudy(m)?mappingLink:''}</small></div><div class="controller">${pair('media')}</div></div>
     ${link(plans.some(p=>p.photo===m.id)?'atlas/'+plans.find(p=>p.photo===m.id).key:m.slug.startsWith('operations-')?'encyclopedia/building.ironclad/operations-compound':m.slug.startsWith('market-')?'encyclopedia/district.japantown/lantern-market':articlePath(m.entry),'Related entry')}${m.kind==='screenshot'?runtimeNote():''}`,'lightbox');
   (dialog.querySelector(`[data-action="${action}"]`)||dialog.querySelector('.close')).focus({preventScroll:true});
 }
@@ -2397,6 +1677,8 @@ function siteSearch(saved=null){
 }
 // Hash paths remain shareable. A result's return position belongs only to the
 // previous history entry, never to the shared URL, catalogue or local storage.
+let pendingViews;
+const currentPlan=()=>location.hash.split('/')[1]||'overview';
 function rememberReading(el){
  const h=window.history;
  if(!h?.replaceState)return;
@@ -2407,7 +1689,10 @@ function rememberReading(el){
    opened:[...document.querySelectorAll('details[open][id]')].map(d=>d.id),
    library:$('#filter')?{...libraryState,selected:[...libraryState.selected]}:null,
    finder:query?{value:query.value,top:dialog.scrollTop,list:$('#hits').scrollTop}:null};
- h.replaceState({reading:state},'');
+ const views={...(h.state?.views||{})};
+ if(state.plan)views[currentPlan()]=state.plan;
+ h.replaceState({reading:state,views},'');
+ pendingViews=views;
 }
 function restoreReading(saved){
  if(saved.map&&$('#lookup')){
@@ -2433,7 +1718,9 @@ function missing(){
   return `<div class="page shell">${intro('Unavailable','Page not found','This link does not lead to a published entry.')}${link('home','Return home')}</div>`;
 }
 function render(event){
-  const previous=event?.type==='hashchange'&&window.history?.state?.reading;
+  if(pendingViews&&window.history?.replaceState&&!window.history.state?.reading)window.history.replaceState({views:pendingViews},'');
+  pendingViews=null;
+  const previous=window.history?.state?.reading;
   const saved=previous&&previous.hash===location.hash?previous:null;
   if(saved?.library)Object.assign(libraryState,saved.library,{selected:new Set(saved.library.selected)});
   clearTimeout(slideTimer);
@@ -2461,21 +1748,22 @@ function render(event){
   const photo=target&&section==='gallery';
   const active=section;
   nav.innerHTML=Object.entries(pages).map(([hash,title])=>`<a href="#${hash}" ${hash===active?'aria-current="page"':''}>${title}</a>`).join('');
-  const routes={home,'world-story':storyPage,atlas,encyclopedia,roadmap,journal:journalPage,gallery};
+  const routes={mapping:()=>'<section class="shell page"><h1>Mapping credits and licences</h1>'+creditLine()+'</section>',home,'world-story':storyPage,atlas,encyclopedia,roadmap,journal:journalPage,gallery};
   let view=missing();
   if((extra===undefined||subsection||brand||photo) && (!id || ['atlas','encyclopedia','journal','gallery'].includes(section) || (section==='world-story'&&/^(?:[1-9]|10)$/.test(id)))){
     if(Object.hasOwn(routes,section))view=routes[section](id);
     else if(Object.hasOwn(profiles,section))view=profile(section);
   }
   main.innerHTML=view;
+  
   if(section==='home')scheduleSlide();
   const title=main.querySelector('h1')?.textContent;
   document.title=title&&section!=='home' ? `${title} · Emberfall` : 'Emberfall - A future drawn from the North-East';
   if($('#filter'))bindLibrary();
   for(const b of document.querySelectorAll('[data-group]'))b.onclick=()=>{const el=$('#group-'+b.dataset.group);el.scrollIntoView();el.focus({preventScroll:true})};
   if($('.map-layer'))bindAtlas(saved?.map?.focus||id);
-  if($('.plan-layer'))bindPlan(plans.find(t=>t.key===(id||'overview')),saved?.plan);
-  bindArchive();bindCoachwork();
+  if($('.plan-layer'))bindPlan(plans.find(t=>t.key===(id||'overview')),saved?.plan||window.history?.state?.views?.[id||'overview']);
+  bindArchive();bindCoachwork();bindStories();
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
   if(subsection){
@@ -2494,7 +1782,7 @@ function render(event){
     tile?.scrollIntoView({block:'center'});
     tile?.focus({preventScroll:true});
   }
-  if(saved)restoreReading(saved);
+  if(saved)restoreReading(saved);else if(section==='mapping'){$('.mapping').open=true;$('.mapping').scrollIntoView()}
 }
 main.addEventListener('input',e=>{
   if(e.target.matches('[data-compare]'))e.target.parentElement.style.setProperty('--split',e.target.value+'%');
@@ -2520,6 +1808,10 @@ dialog.onclick=e=>{if(e.target===dialog){
 document.addEventListener('click',event=>{
   const el=event.target.closest('button,a');
   if(!el)return;
+  if(el.matches('.mapping-jump')){
+    event.preventDefault();if(dialog.open)dialog.close();
+    const panel=$('.mapping');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView();return;
+  }
   if(el.matches('a')){
     if(el.matches('.skip')){event.preventDefault();main.focus();return}
     if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||el.target==='_blank')return;
@@ -2552,6 +1844,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight')advanceMedia(1);
 });
 if(window.history&&'scrollRestoration' in window.history)window.history.scrollRestoration='manual';
+window.addEventListener('pagehide',()=>{if($('.plan-layer'))rememberReading(null)});
 window.addEventListener('hashchange',render);
 render();
 
